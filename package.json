@@ -1,13 +1,13 @@
 {
   "name": "oxide",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
-  "description": "EText is a floating, keyboard-first scratchpad for scattered AI work (Copper-style clone)",
-  "author": "HologramSteve <exlkip@gmail.com>",
-  "homepage": "https://github.com/HologramSteve/oxidized",
+  "description": "EText is a floating, keyboard-first scratchpad for scattered AI work",
+  "author": "petra1218",
+  "homepage": "https://github.com/petra1218/easy-text",
   "repository": {
     "type": "git",
-    "url": "https://github.com/HologramSteve/oxidized.git"
+    "url": "https://github.com/petra1218/easy-text.git"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

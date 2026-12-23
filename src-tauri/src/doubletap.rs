@@ -1,4 +1,4 @@
-// Double-tap global capture (Copper-style): tap the capture key twice and the
+// Double-tap global capture: tap the capture key twice and the
 // current selection in any app becomes a note.
 //
 // Windows: a low-level keyboard hook (WH_KEYBOARD_LL) on its own thread

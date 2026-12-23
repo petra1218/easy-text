@@ -3,7 +3,7 @@
 // the latest release.
 
 (function () {
-  var REPO = "HologramSteve/oxidized";
+  var REPO = "petra1218/easy-text";
   var RELEASES = "https://github.com/" + REPO + "/releases/latest";
 
   function detectOs() {

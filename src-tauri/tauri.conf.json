@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "EText",
   "version": "../package.json",
-  "identifier": "nl.stevenrs.oxide",
+  "identifier": "com.petra1218.etext",
   "build": {
     "frontendDist": "../dist-renderer",
     "devUrl": "http://localhost:4820",
@@ -21,6 +21,8 @@
     "active": true,
     "targets": ["nsis", "dmg", "app", "appimage", "deb"],
     "category": "Productivity",
+    "publisher": "petra1218",
+    "homepage": "https://github.com/petra1218/easy-text",
     "shortDescription": "悬浮、键盘优先的便签",
     "longDescription": "EText 是一款小巧的悬浮便签，用于收集工作中零散的想法、片段和提示词。所有数据仅保存在本地。",
     "copyright": "Copyright (c) 2026 petra1218",
@@ -34,7 +36,10 @@
     "resources": [],
     "windows": {
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "languages": ["SimpChinese"],
+        "displayLanguageSelector": false,
+        "customLanguageFiles": { "SimpChinese": "./windows/nsis/SimpChinese.nsh" }
       }
     },
     "linux": {

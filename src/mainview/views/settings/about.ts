@@ -7,9 +7,9 @@ import { env } from "../../store";
 import { isNewerVersion } from "../../version";
 import { actionRow } from "../controls";
 
-const GITHUB_URL = "https://github.com/HologramSteve/oxidized";
+const GITHUB_URL = "https://github.com/petra1218/easy-text";
 const RELEASES_URL = `${GITHUB_URL}/releases/latest`;
-const LATEST_API = "https://api.github.com/repos/HologramSteve/oxidized/releases/latest";
+const LATEST_API = "https://api.github.com/repos/petra1218/easy-text/releases/latest";
 
 /**
  * "Check for updates": one request to GitHub, only when clicked — EText never
@@ -52,7 +52,7 @@ function updateRow(): HTMLElement {
   };
   return row;
 }
-const X_URL = "https://x.com/deepseekailover";
+const GITCODE_URL = "https://gitcode.com/petra1218/easy-text";
 
 export function aboutRows(): HTMLElement[] {
   const hero = h("div", "info-hero");
@@ -87,11 +87,11 @@ export function aboutRows(): HTMLElement[] {
     updateRow(),
     h("div", "set-group", "链接"),
     linkRow("GitHub", "源代码、问题反馈与版本发布", GITHUB_URL),
-    linkRow("X / Twitter", "关注开发者", X_URL),
+    linkRow("GitCode", "国内镜像仓库与版本发布", GITCODE_URL),
     h(
       "div",
       "set-note",
-      "基于 Rust + Tauri 构建，灵感来自 shadcn 的 Copper。所有数据仅保存在本机。"
+      "基于 Rust + Tauri 构建。所有数据仅保存在本机，无账号、无同步、无遥测。"
     ),
   ];
 }

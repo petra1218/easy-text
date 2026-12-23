@@ -30,7 +30,7 @@ export function updatePillLabel(): void {
   const label = document.getElementById("pill-label");
   if (!label) return;
   const remaining = remainingCount(store.state);
-  label.textContent = `oxidized - ${remaining} ${remaining === 1 ? "task" : "tasks"}`;
+  label.textContent = `EText - ${remaining} 项待办`;
 }
 
 /** Pulse the pill so a capture is noticeable while the panel is collapsed. */

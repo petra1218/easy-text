@@ -1,16 +1,16 @@
 [package]
-name = "oxide"
+name = "etext"
 description = "EText — a floating, keyboard-first scratchpad"
-authors = ["HologramSteve"]
+authors = ["petra1218"]
 license-file = "../LICENSE"
-repository = "https://github.com/HologramSteve/oxidized"
+repository = "https://github.com/petra1218/easy-text"
 edition = "2021"
 rust-version = "1.77"
 # The app version lives in package.json (tauri.conf.json points at it).
 publish = false
 
 [lib]
-name = "oxide_lib"
+name = "etext_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

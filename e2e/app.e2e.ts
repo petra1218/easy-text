@@ -389,7 +389,7 @@ test("minimize to the pill and back", async ({ page }) => {
   await addNote(page, "Open task");
   await page.getByTitle("Minimize to pill").click();
   await expect(page.locator(".panel")).toHaveClass(/pill/);
-  await expect(page.locator("#pill-label")).toHaveText("oxidized - 5 tasks");
+  await expect(page.locator("#pill-label")).toHaveText("EText - 5 项待办");
   await page.locator("#pill-label").click();
   await expect(page.locator(".panel")).not.toHaveClass(/pill/);
   await expect(card(page, "Open task")).toBeVisible();
@@ -420,7 +420,7 @@ test("settings: tabs, theme, and they persist", async ({ page }) => {
 test("check for updates reports a newer release", async ({ page }) => {
   await page.route("https://api.github.com/**", (route) =>
     route.fulfill({
-      json: { tag_name: "v99.0.0", html_url: "https://github.com/HologramSteve/oxidized/releases/tag/v99.0.0" },
+      json: { tag_name: "v99.0.0", html_url: "https://github.com/petra1218/easy-text/releases/tag/v99.0.0" },
     })
   );
   await page.keyboard.press("Control+,");

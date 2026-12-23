@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Oxide — a floating, keyboard-first scratchpad (Copper-style clone). One UI codebase runs as a Tauri 2 desktop app (Rust backend, system webview) and as a plain website. Bun + TypeScript (strict), vanilla TS/CSS, **no frontend framework**.
+EText — 悬浮、键盘优先的便签（中文汉化改造版）。 One UI codebase runs as a Tauri 2 desktop app (Rust backend, system webview) and as a plain website. Bun + TypeScript (strict), vanilla TS/CSS, **no frontend framework**.
 
 ## Commands
 
@@ -14,7 +14,7 @@ bunx tsc --noEmit           # typecheck (CI gate)
 bun test                    # TS unit tests in tests/ (CI gate)
 bun run test:rust           # cargo test for src-tauri (CI gate)
 bun run e2e                 # Playwright against the browser build (CI gate)
-bun run e2e:desktop         # WebDriver against target/debug/oxide via tauri-driver (Linux, X11; CI gate)
+bun run e2e:desktop         # WebDriver against target/debug/etext via tauri-driver (Linux, X11; CI gate)
 ```
 
 There is **no linter or formatter**. Linux builds need `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev` (see `.github/workflows/ci.yml`; the desktop e2e job also needs `webkit2gtk-driver xvfb xdotool xclip`, and `cargo install tauri-driver --locked`). CI also runs `bun run build` on macOS, Windows, and Linux.

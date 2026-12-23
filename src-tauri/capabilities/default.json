@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The panel window: core IPC + events. All app commands are Oxide's own (src-tauri/src/commands.rs).",
+  "description": "The panel window: core IPC + events. All app commands are EText's own (src-tauri/src/commands.rs).",
   "windows": ["panel"],
   "permissions": ["core:default"]
 }

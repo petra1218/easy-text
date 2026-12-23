@@ -2,7 +2,7 @@
 
 > 本仓库为中文汉化版，产品名已改为 EText，界面文案已译为简体中文，代码逻辑与原版一致。运行时标识符（应用 ID、存储键、快捷键、隐藏分区名等）保持原样以确保数据与功能兼容。
 
-Oxide is a small, floating scratchpad for the ideas, snippets, and prompts you pick up while working. It stays out of the way until you need it, then lets you capture text, organize it, and keep moving without breaking your flow.
+EText is a small, floating scratchpad for the ideas, snippets, and prompts you pick up while working. It stays out of the way until you need it, then lets you capture text, organize it, and keep moving without breaking your flow.
 
 Everything stays local. There are no accounts, sync services, or telemetry.
 
@@ -58,7 +58,7 @@ Everything stays local. There are no accounts, sync services, or telemetry.
 
 - **Capture text from anywhere** - Select text in another app and double-tap the configured capture key, or use the clipboard shortcut.
 - **Stage prompts and ideas** - Keep follow-up prompts in a queue while an AI tool or another task is still running.
-- **Floating workspace** - Keep Oxide above other windows, minimize it to a small pill, or snap it to a screen edge or corner on a chosen monitor.
+- **Floating workspace** - Keep EText above other windows, minimize it to a small pill, or snap it to a screen edge or corner on a chosen monitor.
 - **Organize with sections** - Create, rename, collapse, color, and reorder sections. Choose a default section for new captures.
 - **Drag and drop notes** - Reorder notes, move them between sections, and see a clear preview of where a dragged note will land.
 - **Search and filter** - Search notes quickly or hide completed items when you want a cleaner view.
@@ -145,9 +145,9 @@ The version must be a new `X.Y.Z` semantic version. The workflow also updates th
 
 ## Marketing site
 
-The page in `site/` is deployed to GitHub Pages by the **Site** workflow on every push to `main` that touches `site/` or the app's view code, and on manual **Run workflow**. The browser build of the app ships alongside it at `/app/`, so visitors can try Oxide without installing anything.
+The page in `site/` is deployed to GitHub Pages by the **Site** workflow on every push to `main` that touches `site/` or the app's view code, and on manual **Run workflow**. The browser build of the app ships alongside it at `/app/`, so visitors can try EText without installing anything.
 
-Live: [https://hologramsteve.github.io/oxidized/](https://hologramsteve.github.io/oxidized/)
+仓库内 `site/` 为静态宣传页源码，未部署上游站点。
 
 Local preview:
 
@@ -208,7 +208,7 @@ Right-click notes and sections for additional actions. Double-click a note to ed
 ## Project structure
 
 ```text
-oxidized/
+easy-text/
 |-- assets/                    Icon sources
 |-- e2e/
 |   |-- app.e2e.ts             Playwright tests (browser build)
@@ -263,15 +263,15 @@ oxidized/
     `-- notes.json.bak         The notes as they were at the last launch
 ```
 
-If `notes.json` ever cannot be read, Oxide restores from the backup and keeps the unreadable file next to it as `notes.corrupt-<time>.json` instead of overwriting it.
+If `notes.json` ever cannot be read, EText restores from the backup and keeps the unreadable file next to it as `notes.corrupt-<time>.json` instead of overwriting it.
 
-Oxide does not upload or synchronize this data.
+EText does not upload or synchronize this data.
 
 ## Windows notes
 
 - Double-tap capture is Windows-only for now. On macOS and Linux, use the clipboard shortcut.
 - The double-tap capture helper briefly uses `Ctrl+C` to read the selected text. This can temporarily replace the clipboard contents.
-- Capturing from elevated administrator windows may not work when Oxide is running without administrator privileges.
+- Capturing from elevated administrator windows may not work when EText is running without administrator privileges.
 - Windows 10 has been tested and works, but it is outside the official support policy.
 - Official desktop support covers macOS 14+, Windows 11+, and Ubuntu 22.04+.
 
@@ -279,8 +279,10 @@ Oxide does not upload or synchronize this data.
 
 MIT License with the OpenAI/Anthropic Rider — see [LICENSE](LICENSE). Free for everyone except OpenAI, L.L.C. and Anthropic, PBC (and their affiliates); those parties and their derivatives are excluded from all rights, including use in AI training datasets.
 
-## A note from the maker
-A few notes about this project:
-- **Code quality**: this project is partly vibe-coded, I know the code quality sucks. If you don't like it, buy shadcn's version or actually fix it.
-- **This shit is copied from copper**: yeah that's the whole idea. see [this link](https://shadcn.com/copper) and [this link](https://x.com/deepseekailover/status/2083541502160945584)
-- **I love you**: thanks, you're not alone
+## 关于本仓库
+
+本仓库是 [HologramSteve/oxidized](https://github.com/HologramSteve/oxidized)（Oxide 1.3.0）的中文汉化改造分支，产品名 EText，由 petra1218 维护。
+
+- 界面文案已译为简体中文；产品名、更新源、仓库链接、许可证均已改为本仓库自有信息。
+- 运行时标识符（内部存储键、IPC 事件名、环境变量、类型名、数据目录）保持原样，确保与既有数据兼容。
+- 代码同步发布到 GitHub 与 GitCode 两个仓库。
