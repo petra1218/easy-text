@@ -1,4 +1,4 @@
-// Keyboard cheat sheet: press ? (or ⋯ → Keyboard shortcuts) for an overlay
+// 快捷键速查表：按 ?（或 ⋯ → 快捷键）打开，列出所有按键
 // listing every key. Esc, ?, or a click outside the card closes it.
 
 import { displayAccelerator } from "./accelerator";
@@ -7,28 +7,28 @@ import { isDesktop } from "./platform";
 import { store } from "./store";
 
 const PANEL_KEYS: [string, string][] = [
-  ["↑ ↓", "Move between notes · Shift extends"],
-  ["Alt ↑ ↓", "Move the selected notes"],
-  ["Space", "Mark done / not done"],
-  ["Enter", "Edit the selected note"],
-  ["Ctrl C", "Copy · Ctrl Alt C copies as a list"],
-  ["Ctrl A", "Select all visible notes"],
-  ["Ctrl D", "Duplicate"],
-  ["Ctrl I", "Mark important"],
-  ["Ctrl M", "Merge selected notes"],
-  ["Ctrl E", "Archive"],
-  ["Del", "Move to Trash"],
-  ["Ctrl Z", "Undo delete or archive"],
-  ["Ctrl 1–9", "Jump to a section"],
-  ["/ or Ctrl F", "Search"],
-  ["Ctrl ,", "Settings"],
-  ["?", "This cheat sheet"],
+  ["↑ ↓", "在笔记间移动 · Shift 扩展选择"],
+  ["Alt ↑ ↓", "移动选中的笔记"],
+  ["Space", "标记完成 / 未完成"],
+  ["Enter", "编辑选中的笔记"],
+  ["Ctrl C", "复制 · Ctrl Alt C 复制为列表"],
+  ["Ctrl A", "全选可见笔记"],
+  ["Ctrl D", "创建副本"],
+  ["Ctrl I", "标记重要"],
+  ["Ctrl M", "合并选中的笔记"],
+  ["Ctrl E", "归档"],
+  ["Del", "移入回收站"],
+  ["Ctrl Z", "撤销删除或归档"],
+  ["Ctrl 1–9", "跳转到分区"],
+  ["/ 或 Ctrl F", "搜索"],
+  ["Ctrl ,", "设置"],
+  ["?", "显示此快捷键表"],
 ];
 
 const COMPOSER_KEYS: [string, string][] = [
-  ["Enter", "Add the note"],
-  ["Shift Enter", "New line"],
-  ["Ctrl Shift Enter", "Add one note per line"],
+  ["Enter", "添加笔记"],
+  ["Shift Enter", "换行"],
+  ["Ctrl Shift Enter", "每行添加一条笔记"],
 ];
 
 let overlay: HTMLElement | null = null;
@@ -64,12 +64,12 @@ function globalKeys(): [string, string][] {
   const add = (acc: string, what: string) => {
     if (acc) rows.push([displayAccelerator(acc).replace(/\+/g, " "), what]);
   };
-  add(s.togglePanel, "Show / hide Oxide");
-  add(s.captureClipboard, "Capture the clipboard");
-  add(s.snapWindow, "Snap to position");
+  add(s.togglePanel, "显示 / 隐藏 EText");
+  add(s.captureClipboard, "捕获剪贴板");
+  add(s.snapWindow, "吸附到指定位置");
   if (s.doubleShiftCapture) {
     const key = s.doubleTapKey === "ctrl" ? "Ctrl" : s.doubleTapKey === "alt" ? "Alt" : "Shift";
-    rows.push([`${key} ${key}`, "Capture the selection (Windows)"]);
+    rows.push([`${key} ${key}`, "捕获选中文本（Windows）"]);
   }
   return rows;
 }
@@ -84,17 +84,17 @@ export function toggleCheatSheet(): void {
   const backdrop = h("div", "keys-overlay");
   const card = h("div", "keys-card");
   card.setAttribute("role", "dialog");
-  card.setAttribute("aria-label", "Keyboard shortcuts");
+  card.setAttribute("aria-label", "快捷键");
   const head = h("div", "keys-head");
-  head.appendChild(h("div", "keys-title", "Keyboard shortcuts"));
+  head.appendChild(h("div", "keys-title", "快捷键"));
   const close = h("button", "iconbtn keys-close", "×");
-  close.title = "Close (Esc)";
+  close.title = "关闭 (Esc)";
   close.addEventListener("click", closeCheatSheet);
   head.appendChild(close);
   card.appendChild(head);
   const body = h("div", "keys-body");
-  body.append(...group("In the list", PANEL_KEYS), ...group("In the composer", COMPOSER_KEYS));
-  if (isDesktop) body.append(...group("Anywhere", globalKeys()));
+  body.append(...group("在列表中", PANEL_KEYS), ...group("在输入框中", COMPOSER_KEYS));
+  if (isDesktop) body.append(...group("全局", globalKeys()));
   card.appendChild(body);
   backdrop.appendChild(card);
   backdrop.addEventListener("mousedown", (e) => {

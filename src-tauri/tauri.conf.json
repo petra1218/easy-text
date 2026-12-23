@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Oxide",
+  "productName": "EText",
   "version": "../package.json",
   "identifier": "nl.stevenrs.oxide",
   "build": {
@@ -21,9 +21,9 @@
     "active": true,
     "targets": ["nsis", "dmg", "app", "appimage", "deb"],
     "category": "Productivity",
-    "shortDescription": "A floating, keyboard-first scratchpad",
-    "longDescription": "Oxide is a small floating scratchpad for the ideas, snippets and prompts you pick up while working. Everything stays local.",
-    "copyright": "Public domain (Unlicense)",
+    "shortDescription": "悬浮、键盘优先的便签",
+    "longDescription": "EText 是一款小巧的悬浮便签，用于收集工作中零散的想法、片段和提示词。所有数据仅保存在本地。",
+    "copyright": "Copyright (c) 2026 petra1218",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

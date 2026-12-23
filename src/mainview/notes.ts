@@ -35,14 +35,14 @@ function createNote(text: string): Note {
 
 /** First-run content. */
 export function seedState(): AppState {
-  const welcome = createSection("Welcome");
+  const welcome = createSection("欢迎");
   welcome.notes = [
-    "**This is Oxide** — a floating scratchpad for AI-scattered work. Type below to stage prompts, check them off as you go.",
-    "**Keyboard first:** arrows to navigate, `Space` marks done, `Enter` edits, `Ctrl+C` copies, `Ctrl+Alt+C` copies selection as a numbered list. Press `?` for every shortcut.",
-    "Right-click a card for *Copy as List*, *Merge Notes*, *Move to…* and more.",
-    "On desktop: `Ctrl+Shift+C` captures your clipboard as a note from anywhere, `Ctrl+Shift+Space` toggles this panel.",
+    "**这是 EText** —— 一款悬浮便签，帮你收集 AI 工作中零散的内容。在下方输入即可暂存提示词，随用随勾选。",
+    "**键盘优先：**方向键切换，`Space` 标记完成，`Enter` 编辑，`Ctrl+C` 复制，`Ctrl+Alt+C` 将选中笔记复制为编号列表。按 `?` 查看全部快捷键。",
+    "右键点击卡片可使用「复制为列表」「合并笔记」「移动到…」等更多操作。",
+    "桌面端：`Ctrl+Shift+C` 可随时将剪贴板内容捕获为笔记，`Ctrl+Shift+Space` 显示 / 隐藏此面板。",
   ].map(createNote);
-  const prompts = createSection("Prompt queue");
+  const prompts = createSection("提示词队列");
   return { sections: [welcome, prompts], activeSectionId: prompts.id };
 }
 
@@ -388,7 +388,7 @@ export function restoreNotes(state: AppState, ids: Iterable<string>): Note[] {
 
 /** Append a section and make it the capture target. */
 export function addSection(state: AppState, title: string): Section {
-  const section = createSection(title || "New section");
+  const section = createSection(title || "新分区");
   state.sections.push(section);
   state.activeSectionId = section.id;
   return section;

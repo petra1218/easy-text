@@ -68,7 +68,7 @@ function binRows(bin: NoteBin): HTMLElement[] {
     const row = h("div", "set-row");
     row.appendChild(h("div", "set-label ellipsis", note.text.replace(/\n+/g, " ")));
 
-    const restore = h("button", "mini-btn", "Restore");
+    const restore = h("button", "mini-btn", "恢复");
     restore.addEventListener("click", () => restoreNotes([note.id]));
     row.appendChild(restore);
 
@@ -87,9 +87,9 @@ function binRows(bin: NoteBin): HTMLElement[] {
     const more = h(
       "button",
       "mini-btn load-more",
-      `Load more · ${Math.min(SETTINGS_PAGE_SIZE, remaining)}`
+      `加载更多 · ${Math.min(SETTINGS_PAGE_SIZE, remaining)}`
     );
-    more.title = `${remaining} more ${remaining === 1 ? "item" : "items"}`;
+    more.title = `还有 ${remaining} 项`;
     more.addEventListener("click", () => {
       bin.showMore(Math.min(bin.visibleCount + SETTINGS_PAGE_SIZE, notes.length));
       invalidate("settings");
@@ -102,13 +102,13 @@ function binRows(bin: NoteBin): HTMLElement[] {
 
 function archiveRows(): HTMLElement[] {
   return binRows({
-    title: "Archive",
+    title: "归档",
     notes: archivedNotes(store.state),
-    emptyText: "Empty. Right-click a note → Archive to stash it here.",
-    clearLabel: "Clear archive",
+    emptyText: "空。右键点击笔记 → 归档，即可存放到这里。",
+    clearLabel: "清空归档",
     // "clear" archives → trash, so nothing is lost by accident
     remove: (ids) => deleteNotes(ids, { animate: false }),
-    deleteLabel: "Delete",
+    deleteLabel: "删除",
     visibleCount: ui.archiveVisibleCount,
     showMore: (count) => (ui.archiveVisibleCount = count),
   });
@@ -116,19 +116,19 @@ function archiveRows(): HTMLElement[] {
 
 function trashRows(): HTMLElement[] {
   return binRows({
-    title: "Trash",
+    title: "回收站",
     notes: trashedNotes(store.state),
-    emptyText: "Empty. Deleted notes end up here so you can restore them.",
-    clearLabel: "Empty trash",
+    emptyText: "空。删除的笔记会进入这里，方便恢复。",
+    clearLabel: "清空回收站",
     confirmClear: (count) =>
       confirmAction({
-        title: "Empty the Trash?",
-        message: `${count} ${count === 1 ? "note is" : "notes are"} deleted for good. This can't be undone.`,
-        confirmLabel: "Empty trash",
+        title: "清空回收站？",
+        message: `${count} 条笔记将被永久删除。此操作不可撤销。`,
+        confirmLabel: "清空回收站",
         danger: true,
       }),
     remove: (ids) => deleteNotes(ids, { animate: false, purge: true }),
-    deleteLabel: "Delete forever",
+    deleteLabel: "永久删除",
     visibleCount: ui.trashVisibleCount,
     showMore: (count) => (ui.trashVisibleCount = count),
   });
@@ -146,35 +146,35 @@ function storageRows(): HTMLElement[] {
 
   const body = h("div", "storage-body");
   const titleRow = h("div", "storage-title-row");
-  titleRow.appendChild(h("div", "storage-title", isDesktop ? "Local data folder" : "Browser storage"));
-  titleRow.appendChild(h("span", "storage-badge", "LOCAL ONLY"));
+  titleRow.appendChild(h("div", "storage-title", isDesktop ? "本地数据文件夹" : "浏览器存储"));
+  titleRow.appendChild(h("span", "storage-badge", "仅本地"));
   body.appendChild(titleRow);
   body.appendChild(
     h(
       "div",
       "storage-sub",
-      isDesktop ? "Notes and settings stay on this device" : "Notes and settings stay in this browser"
+      isDesktop ? "笔记与设置仅保存在此设备" : "笔记与设置仅保存在此浏览器"
     )
   );
   body.appendChild(h("code", "storage-path", env.dataLocation));
   card.appendChild(body);
 
   if (isDesktop) {
-    const open = h("button", "mini-btn", "Open folder");
+    const open = h("button", "mini-btn", "打开文件夹");
     open.classList.add("storage-action");
     open.addEventListener("click", () => platform.openDataDir());
     card.appendChild(open);
   }
 
   return [
-    h("div", "set-group", "Storage"),
+    h("div", "set-group", "存储"),
     card,
-    actionRow("Export notes", "Download a JSON backup of every section", "Export", () => {
+    actionRow("导出笔记", "将所有分区下载为 JSON 备份", "导出", () => {
       void exportNotesFile();
     }),
-    actionRow("Import notes", "Replace everything with a JSON backup", "Import", () => {
+    actionRow("导入笔记", "用 JSON 备份替换全部内容", "导入", () => {
       void importNotesFile();
     }),
-    h("div", "set-note", "No accounts, sync, or telemetry."),
+    h("div", "set-note", "无账号、无同步、无遥测。"),
   ];
 }

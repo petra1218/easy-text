@@ -6,7 +6,7 @@ import { isDesktop, platform } from "./platform";
 
 export function attachResizeGrip(panel: HTMLElement): void {
   const grip = h("div", "resize-grip" + (isDesktop ? ` ${NO_DRAG_CLASS}` : ""));
-  grip.title = "Drag to resize";
+  grip.title = "拖拽调整大小";
 
   grip.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;

@@ -35,4 +35,4 @@ Bun.serve({
   },
 });
 
-console.log(`Oxide (web mode) → http://localhost:${PORT}`);
+console.log(`EText (web mode) → http://localhost:${PORT}`);

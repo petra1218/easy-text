@@ -84,7 +84,7 @@ function buildTopbar(): HTMLElement {
   searchwrap.innerHTML = SEARCH_ICON;
   const search = h("input");
   search.type = "text";
-  search.placeholder = "Search";
+  search.placeholder = "搜索";
   search.value = ui.query;
   search.id = "search";
   search.addEventListener("input", () => {
@@ -113,7 +113,7 @@ function buildTopbar(): HTMLElement {
   topbar.appendChild(searchwrap);
 
   const menuBtn = h("button", `iconbtn ${NO_DRAG_CLASS}`, "⋯");
-  menuBtn.title = "Menu";
+  menuBtn.title = "菜单";
   menuBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     // second click toggles the menu closed instead of re-popping it
@@ -128,7 +128,7 @@ function buildTopbar(): HTMLElement {
 
   // minimize to pill — top right
   const minBtn = h("button", `iconbtn ${NO_DRAG_CLASS}`, "–");
-  minBtn.title = "Minimize to pill";
+  minBtn.title = "收起为胶囊";
   minBtn.addEventListener("click", () => minimizeToPill());
   topbar.appendChild(minBtn);
 
@@ -141,10 +141,10 @@ function buildComposer(): HTMLElement {
   inner.appendChild(h("div", "check check-ghost"));
   const ta = h("textarea");
   ta.rows = 1;
-  ta.placeholder = "Add a note or prompt";
+  ta.placeholder = "添加笔记或提示词";
   ta.id = "composer-input";
   // multi-line drafts get a hint about adding one note per line
-  const hint = h("div", "composer-hint", "Ctrl ⇧ ↵ adds one note per line");
+  const hint = h("div", "composer-hint", "Ctrl ⇧ ↵ 每行添加一条笔记");
   const syncHint = () => composer.classList.toggle("multiline", /\n\s*\S/.test(ta.value));
   const reset = () => {
     ta.value = "";
@@ -215,8 +215,8 @@ export function renderList(): void {
         "div",
         "empty-hint",
         query
-          ? "No notes match your search."
-          : "Nothing here yet.\nType below to add your first note or prompt."
+          ? "没有匹配的笔记。"
+          : "这里还没有内容。\n在下方输入，添加第一条笔记或提示词。"
       )
     );
   }
@@ -311,13 +311,13 @@ function buildSection(section: Section, shown: Note[], query: string): HTMLEleme
 
 function timeAgo(ts: number): string {
   const s = Math.floor((Date.now() - ts) / 1000);
-  if (s < 60) return "just now";
+  if (s < 60) return "刚刚";
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ago`;
+  if (m < 60) return `${m} 分钟前`;
   const hrs = Math.floor(m / 60);
-  if (hrs < 24) return `${hrs}h ago`;
+  if (hrs < 24) return `${hrs} 小时前`;
   const d = Math.floor(hrs / 24);
-  if (d < 7) return `${d}d ago`;
+  if (d < 7) return `${d} 天前`;
   return new Date(ts).toLocaleDateString();
 }
 
@@ -342,7 +342,7 @@ function buildCard(note: Note): HTMLElement {
 
   const check = h("div", "check");
   check.innerHTML = CHECKMARK;
-  check.title = "Mark as done (Space)";
+  check.title = "标记为完成 (Space)";
   card.appendChild(check);
   if (ui.animPop.has(note.id)) {
     check.classList.add("anim-pop");
@@ -649,11 +649,11 @@ function showDropPreview(cards: HTMLElement, target: HTMLElement | null, before 
   const first = findEntry(store.state, dragIds[0]);
   const label =
     dragIds.length > 1
-      ? `Drop ${dragIds.length} notes here`
+      ? `将 ${dragIds.length} 条笔记放在这里`
       : first
         ? first.note.text.replace(/\s+/g, " ").trim().slice(0, 100)
-        : "Drop note here";
-  preview.appendChild(h("div", "drop-preview-text", label || "Drop note here"));
+        : "将笔记放在这里";
+  preview.appendChild(h("div", "drop-preview-text", label || "将笔记放在这里"));
 
   if (target && before) cards.insertBefore(preview, target);
   else if (target) cards.insertBefore(preview, target.nextSibling);

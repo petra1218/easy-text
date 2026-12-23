@@ -1,8 +1,8 @@
 [package]
 name = "oxide"
-description = "Oxide — a floating, keyboard-first scratchpad"
+description = "EText — a floating, keyboard-first scratchpad"
 authors = ["HologramSteve"]
-license = "Unlicense"
+license-file = "../LICENSE"
 repository = "https://github.com/HologramSteve/oxidized"
 edition = "2021"
 rust-version = "1.77"

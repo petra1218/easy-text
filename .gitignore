@@ -29,3 +29,6 @@ TODO.md
 
 # accidental Windows NUL device dump from shell redirects
 /NUL
+
+# codegraph index
+.codegraph/

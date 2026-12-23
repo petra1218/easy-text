@@ -20,11 +20,11 @@ interface TabSpec {
 }
 
 const TABS: TabSpec[] = [
-  { id: "general", label: "General", rows: generalRows },
+  { id: "general", label: "通用", rows: generalRows },
   // global shortcuts need the desktop app
-  ...(isDesktop ? [{ id: "shortcuts" as const, label: "Shortcuts", rows: shortcutRows }] : []),
-  { id: "data", label: "Data", rows: dataRows },
-  { id: "about", label: "About", rows: aboutRows },
+  ...(isDesktop ? [{ id: "shortcuts" as const, label: "快捷键", rows: shortcutRows }] : []),
+  { id: "data", label: "数据", rows: dataRows },
+  { id: "about", label: "关于", rows: aboutRows },
 ];
 
 export interface SettingsView {
@@ -38,10 +38,10 @@ function buildTopbar(): HTMLElement {
   const topbar = h("div", "topbar");
   if (isDesktop) topbar.classList.add(DRAG_CLASS);
   const back = h("button", `iconbtn ${NO_DRAG_CLASS}`, "‹");
-  back.title = "Back (Esc)";
+  back.title = "返回 (Esc)";
   back.addEventListener("click", () => navigateTo("list"));
   topbar.appendChild(back);
-  topbar.appendChild(h("div", "settings-title", "Settings"));
+  topbar.appendChild(h("div", "settings-title", "设置"));
   return topbar;
 }
 

@@ -1,4 +1,4 @@
-// In-panel confirmation for irreversible actions (Empty trash, Import).
+// 面板内确认框，用于不可撤销的操作（清空回收站、导入）。
 // window.confirm() is no use here: the macOS webview (WKWebView under wry)
 // implements no JavaScript dialogs, so it returns false without asking.
 // Enter confirms, Esc or a click outside cancels.
@@ -55,7 +55,7 @@ export function confirmAction(opts: ConfirmOptions): Promise<boolean> {
     card.appendChild(h("div", "confirm-title", opts.title));
     card.appendChild(h("div", "confirm-message", opts.message));
     const actions = h("div", "confirm-actions");
-    const cancel = h("button", "mini-btn", "Cancel");
+    const cancel = h("button", "mini-btn", "取消");
     cancel.addEventListener("click", () => close(false));
     const ok = h("button", "mini-btn " + (opts.danger ? "danger-solid" : "primary"), opts.confirmLabel);
     ok.addEventListener("click", () => close(true));

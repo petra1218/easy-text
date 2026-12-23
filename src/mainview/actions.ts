@@ -73,7 +73,7 @@ export function addNotesFromLines(text: string): number {
   for (const line of notes.splitLines(text)) {
     if (addNote(line)) added++;
   }
-  if (added > 1) toast(`Added ${added} notes`);
+  if (added > 1) toast(`已添加 ${added} 条笔记`);
   return added;
 }
 
@@ -117,7 +117,7 @@ export function toggleImportant(ids: string[]): void {
   sounds.pop();
   persist();
   invalidate();
-  toast(important ? "Marked important" : "Importance removed");
+  toast(important ? "已标记重要" : "已取消重要标记");
 }
 
 export function toggleExpanded(ids: string[]): void {
@@ -157,8 +157,8 @@ export function deleteNotes(
       pushUndo(notes.snapshotPlacements(store.state, live));
       notes.trashNotes(store.state, live);
       if (live.length > 0) {
-        toast(live.length > 1 ? `${live.length} notes moved to Trash` : "Moved to Trash", {
-          label: "Undo",
+        toast(live.length > 1 ? `已将 ${live.length} 条笔记移入回收站` : "已移入回收站", {
+          label: "撤销",
           run: undo,
         });
       }
@@ -200,7 +200,7 @@ export function duplicateNotes(ids: string[]): void {
   sounds.pop();
   persist();
   invalidate();
-  toast(copies.length > 1 ? `Duplicated ${copies.length} notes` : "Duplicated");
+  toast(copies.length > 1 ? `已创建 ${copies.length} 个副本` : "已创建副本");
 }
 
 export function mergeNotes(ids: string[]): void {
@@ -211,7 +211,7 @@ export function mergeNotes(ids: string[]): void {
   sounds.pop();
   persist();
   invalidate();
-  toast("Merged");
+  toast("已合并");
 }
 
 /** Shift the targeted notes one slot up or down, hopping section edges. */
@@ -243,7 +243,7 @@ export function archiveNotes(ids: string[]): void {
   sounds.pop();
   persist();
   invalidate();
-  toast(ids.length > 1 ? `Archived ${ids.length} notes` : "Archived", { label: "Undo", run: undo });
+  toast(ids.length > 1 ? `已归档 ${ids.length} 条笔记` : "已归档", { label: "撤销", run: undo });
 }
 
 /** Bring notes back from the Archive or the Trash. */
@@ -280,12 +280,12 @@ export async function copyNotes(ids: string[], format: CopyFormat): Promise<void
   }
   toast(
     !ok
-      ? "Copy failed"
+      ? "复制失败"
       : format === "plain"
-        ? "Copied"
+        ? "已复制"
         : completed
-          ? "Copied as list · marked done"
-          : "Copied as list"
+          ? "已复制为列表 · 标记为完成"
+          : "已复制为列表"
   );
 }
 
@@ -352,7 +352,7 @@ export function cancelEdit(session: EditSession): void {
 // ---------------------------------------------------------------------------
 
 export function addSection(): void {
-  const section = notes.addSection(store.state, "New section");
+  const section = notes.addSection(store.state, "新分区");
   ui.renaming = { id: section.id, draft: section.title };
   persist();
   invalidate();
@@ -377,7 +377,7 @@ export function commitRename(session: EditSession): void {
   if (section && title && title !== section.title) {
     if (isReservedTitle(title)) {
       // "Archive" / "Trash" would silently turn it into a hidden section
-      toast(`"${title}" is a reserved name`);
+      toast(`"${title}" 是保留名称`);
     } else {
       section.title = title;
       persist();
@@ -417,7 +417,7 @@ export function setCaptureTarget(sectionId: string): void {
   if (!section) return;
   store.state.activeSectionId = section.id;
   persist();
-  toast(`New notes go to ${section.title}`);
+  toast(`新笔记将存入 ${section.title}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -429,14 +429,14 @@ export { canUndo };
 export function undo(): void {
   const placements = popUndo();
   if (!placements) {
-    toast("Nothing to undo");
+    toast("没有可撤销的操作");
     return;
   }
   for (const id of notes.restorePlacements(store.state, placements)) ui.animEnter.add(id);
   persist();
   invalidate("list", "settings");
   sounds.pop();
-  toast("Undone");
+  toast("已撤销");
 }
 
 // ---------------------------------------------------------------------------
@@ -458,10 +458,10 @@ export async function exportNotesFile(): Promise<void> {
   try {
     const payload = JSON.stringify({ version: 1, exportedAt: Date.now(), state: store.state }, null, 2);
     const ok = await platform.exportNotes(payload);
-    toast(ok ? "Notes exported" : "Export cancelled");
+    toast(ok ? "笔记已导出" : "已取消导出");
   } catch (err) {
     console.error("[oxide] export failed", err);
-    toast("Couldn't export notes");
+    toast("导出笔记失败");
   }
 }
 
@@ -482,14 +482,14 @@ export async function importNotesFile(): Promise<void> {
     if (!raw) return;
     const next = parseBackup(raw);
     if (!next) {
-      toast("That file isn't an Oxide backup");
+      toast("该文件不是 EText 的备份");
       return;
     }
     const count = next.sections.reduce((n, section) => n + section.notes.length, 0);
     const ok = await confirmAction({
-      title: "Replace all notes?",
-      message: `Everything in Oxide is replaced with this backup (${count} ${count === 1 ? "note" : "notes"}). This can't be undone — export first if you want a copy.`,
-      confirmLabel: "Replace",
+      title: "替换全部笔记？",
+      message: `EText 中的所有内容将被此备份替换（共 ${count} 条笔记）。此操作不可撤销——如需保留请先导出。`,
+      confirmLabel: "替换",
       danger: true,
     });
     if (!ok) return;
@@ -500,9 +500,9 @@ export async function importNotesFile(): Promise<void> {
     ui.renaming = null;
     persist();
     invalidate("list", "settings");
-    toast("Notes imported");
+    toast("笔记已导入");
   } catch (err) {
     console.error("[oxide] import failed", err);
-    toast("Couldn't import notes");
+    toast("导入笔记失败");
   }
 }

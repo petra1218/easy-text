@@ -1,8 +1,8 @@
 {
   "name": "oxide",
-  "version": "1.3.0",
+  "version": "0.1.1",
   "private": true,
-  "description": "Oxide is a floating, keyboard-first scratchpad for scattered AI work (Copper-style clone)",
+  "description": "EText is a floating, keyboard-first scratchpad for scattered AI work (Copper-style clone)",
   "author": "HologramSteve <exlkip@gmail.com>",
   "homepage": "https://github.com/HologramSteve/oxidized",
   "repository": {

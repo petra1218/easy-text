@@ -28,7 +28,7 @@ function buildPillFace(): HTMLElement {
   face.appendChild(h("div", "pill-grip"));
   const label = h("button", "pill-label");
   label.id = "pill-label";
-  label.title = "Click to expand · drag to move";
+  label.title = "点击展开 · 拖拽移动";
   // window-move keeps the cursor over the label, so a drag still ends in a
   // click — only expand when the mouse didn't actually travel
   let downAt: { x: number; y: number } | null = null;

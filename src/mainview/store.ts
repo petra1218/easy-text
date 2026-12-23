@@ -95,7 +95,7 @@ async function writeState(): Promise<void> {
   }
   // keep the changes marked dirty so the next flush tries again
   unsaved = true;
-  if (!saveFailing) toast("Couldn't save notes");
+  if (!saveFailing) toast("保存笔记失败");
   saveFailing = true;
 }
 
@@ -141,12 +141,12 @@ async function sendSettings(): Promise<void> {
       res.snapWindowOk ? "" : "snap",
     ].join("|");
     if (failures !== "||" && failures !== lastShortcutFailures) {
-      toast("A shortcut failed to register");
+      toast("有快捷键注册失败");
     }
     lastShortcutFailures = failures;
   } catch (err) {
     console.error("[oxide] saveSettings failed", err);
-    toast("Couldn't save settings");
+    toast("保存设置失败");
   }
 }
 

@@ -194,7 +194,7 @@ impl Panel {
         let (width, height) = self.default_launch_size();
         let dev_url = self.app.config().build.dev_url.clone();
         let builder = WebviewWindowBuilder::new(&self.app, LABEL, WebviewUrl::App("index.html".into()))
-            .title("Oxide")
+            .title("EText")
             .inner_size(width, height)
             .min_inner_size(MIN_WINDOW.0, MIN_WINDOW.1)
             .decorations(false)

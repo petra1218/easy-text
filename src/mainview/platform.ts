@@ -153,7 +153,7 @@ function browserPlatform(): Platform {
       const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
       const a = document.createElement("a");
       a.href = url;
-      a.download = `oxide-notes-${stamp}.json`;
+      a.download = `etext-notes-${stamp}.json`;
       a.click();
       // revoking right away can cancel the download in some browsers
       setTimeout(() => URL.revokeObjectURL(url), 1000);

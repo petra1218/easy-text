@@ -42,31 +42,31 @@ export function showNoteMenu(x: number, y: number): void {
   const entries = notes.findEntries(store.state, ids);
   const first = notes.findEntry(store.state, ids[0]);
   const items: MenuItem[] = [
-    { label: multi ? `Copy ${ids.length} notes` : "Copy", kbd: "Ctrl C", action: () => void copyNotes(ids, "plain") },
-    { label: "Copy as List", kbd: "Ctrl Alt C", action: () => void copyNotes(ids, "numbered") },
-    { label: "Copy as Markdown", action: () => void copyNotes(ids, "markdown") },
+    { label: multi ? `复制 ${ids.length} 条笔记` : "复制", kbd: "Ctrl C", action: () => void copyNotes(ids, "plain") },
+    { label: "复制为列表", kbd: "Ctrl Alt C", action: () => void copyNotes(ids, "numbered") },
+    { label: "复制为 Markdown", action: () => void copyNotes(ids, "markdown") },
     { sep: true },
     {
-      label: entries.every((entry) => entry.note.done) ? "Mark as Not Done" : "Mark as Done",
+      label: entries.every((entry) => entry.note.done) ? "标记为未完成" : "标记为完成",
       kbd: "Space",
       action: () => toggleDone(ids),
     },
     {
-      label: entries.every((entry) => entry.note.important) ? "Remove Important" : "Mark as Important",
+      label: entries.every((entry) => entry.note.important) ? "取消重要标记" : "标记为重要",
       kbd: "Ctrl I",
       action: () => toggleImportant(ids),
     },
     {
-      label: ui.expanded.has(ids[0]) ? "Collapse" : "Expand",
+      label: ui.expanded.has(ids[0]) ? "收起" : "展开",
       action: () => toggleExpanded(ids),
     },
-    { label: "Edit", kbd: "Enter", disabled: multi, action: () => startEditing(ids[0]) },
-    { label: multi ? `Duplicate ${ids.length} notes` : "Duplicate", kbd: "Ctrl D", action: () => duplicateNotes(ids) },
-    { label: "Merge Notes", disabled: !multi, action: () => mergeNotes(ids) },
-    { label: multi ? `Archive ${ids.length} notes` : "Archive", kbd: "Ctrl E", action: () => archiveNotes(ids) },
+    { label: "编辑", kbd: "Enter", disabled: multi, action: () => startEditing(ids[0]) },
+    { label: multi ? `创建 ${ids.length} 个副本` : "创建副本", kbd: "Ctrl D", action: () => duplicateNotes(ids) },
+    { label: "合并笔记", disabled: !multi, action: () => mergeNotes(ids) },
+    { label: multi ? `归档 ${ids.length} 条笔记` : "归档", kbd: "Ctrl E", action: () => archiveNotes(ids) },
     { sep: true },
     {
-      label: "Move to…",
+      label: "移动到…",
       children: notes.visibleSections(store.state).map<MenuItem>((section) => ({
         label: section.title,
         disabled: !multi && first?.section.id === section.id,
@@ -74,7 +74,7 @@ export function showNoteMenu(x: number, y: number): void {
       })),
     },
     { sep: true },
-    { label: multi ? `Delete ${ids.length} notes` : "Delete", kbd: "Del", danger: true, action: () => deleteNotes(ids) },
+    { label: multi ? `删除 ${ids.length} 条笔记` : "删除", kbd: "Del", danger: true, action: () => deleteNotes(ids) },
   ];
   showMenu(x, y, items);
 }
@@ -82,35 +82,35 @@ export function showNoteMenu(x: number, y: number): void {
 // light pastel palette — used as a soft chip behind the section title, so it
 // stays readable (dark text on pastel) in both light and dark themes
 const SECTION_COLORS: { name: string; value: string }[] = [
-  { name: "Default", value: "" },
-  { name: "Blush", value: "#ffb3ba" },
-  { name: "Peach", value: "#ffd6a5" },
-  { name: "Lemon", value: "#fdffb6" },
-  { name: "Mint", value: "#caffbf" },
-  { name: "Sky", value: "#9bf6ff" },
-  { name: "Periwinkle", value: "#a0c4ff" },
-  { name: "Lavender", value: "#bdb2ff" },
-  { name: "Rose", value: "#ffc6ff" },
+  { name: "默认", value: "" },
+  { name: "腮红", value: "#ffb3ba" },
+  { name: "蜜桃", value: "#ffd6a5" },
+  { name: "柠檬", value: "#fdffb6" },
+  { name: "薄荷", value: "#caffbf" },
+  { name: "天蓝", value: "#9bf6ff" },
+  { name: "长春花蓝", value: "#a0c4ff" },
+  { name: "薰衣草", value: "#bdb2ff" },
+  { name: "玫瑰", value: "#ffc6ff" },
 ];
 
 export function showSectionMenu(x: number, y: number, section: Section): void {
   const { state } = store;
   const items: MenuItem[] = [
     {
-      label: "Set as capture target",
+      label: "设为捕获目标",
       disabled: state.activeSectionId === section.id,
       action: () => setCaptureTarget(section.id),
     },
-    { label: "Rename", action: () => startRename(section) },
+    { label: "重命名", action: () => startRename(section) },
     {
-      label: section.collapsed ? "Expand" : "Collapse",
+      label: section.collapsed ? "展开" : "收起",
       action: () => {
         toggleSectionCollapsed(section);
         invalidate();
       },
     },
     {
-      label: "Color",
+      label: "颜色",
       children: SECTION_COLORS.map<MenuItem>((color) => ({
         label: color.name,
         swatch: color.value || undefined,
@@ -120,12 +120,12 @@ export function showSectionMenu(x: number, y: number, section: Section): void {
     },
     { sep: true },
     {
-      label: "Delete section (keep notes)",
+      label: "删除分区（保留笔记）",
       disabled: state.sections.length < 2 && section.notes.length > 0,
       action: () => deleteSection(section.id, false),
     },
     {
-      label: "Delete section and notes",
+      label: "删除分区及笔记",
       danger: true,
       action: () => deleteSection(section.id, true),
     },
@@ -138,32 +138,32 @@ export function showAppMenu(x: number, y: number): void {
   const sections = notes.visibleSections(state);
   const allCollapsed = sections.length > 0 && sections.every((section) => section.collapsed);
   const items: MenuItem[] = [
-    { label: "New section", action: () => addSection() },
+    { label: "新建分区", action: () => addSection() },
     {
-      label: allCollapsed ? "Expand all" : "Collapse all",
+      label: allCollapsed ? "全部展开" : "全部收起",
       disabled: sections.length === 0,
       action: () => toggleAllCollapsed(),
     },
     { sep: true },
-    { label: "Hide completed", checked: settings.hideCompleted, action: () => toggleHideCompleted() },
+    { label: "隐藏已完成", checked: settings.hideCompleted, action: () => toggleHideCompleted() },
     {
-      label: "Clear completed",
+      label: "清除已完成",
       danger: true,
       disabled: notes.completedIds(state).length === 0,
       action: () => clearCompleted(),
     },
-    { label: "Undo", kbd: "Ctrl+Z", disabled: !canUndo(), action: () => undo() },
+    { label: "撤销", kbd: "Ctrl+Z", disabled: !canUndo(), action: () => undo() },
     { sep: true },
-    { label: "Archive & Trash…", action: () => openSettings("data") },
-    { label: "Keyboard shortcuts", kbd: "?", action: () => toggleCheatSheet() },
-    { label: "Settings…", kbd: "Ctrl+,", action: () => openSettings() },
+    { label: "归档与回收站…", action: () => openSettings("data") },
+    { label: "快捷键", kbd: "?", action: () => toggleCheatSheet() },
+    { label: "设置…", kbd: "Ctrl+,", action: () => openSettings() },
   ];
   if (isDesktop) {
     const toggleKeys = settings.shortcuts.togglePanel;
     items.push(
       { sep: true },
       {
-        label: "Hide panel",
+        label: "隐藏面板",
         kbd: toggleKeys ? displayAccelerator(toggleKeys).replace(/\+/g, " ") : undefined,
         action: () => {
           void flushState();
@@ -171,7 +171,7 @@ export function showAppMenu(x: number, y: number): void {
         },
       },
       {
-        label: "Quit Oxide",
+        label: "退出 EText",
         danger: true,
         // make sure the last edit is on its way to disk before the app goes
         action: () => void flushState().finally(() => platform.quit()),

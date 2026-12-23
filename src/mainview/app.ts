@@ -58,7 +58,7 @@ function onCapture({ text }: CapturePayload): void {
     if (store.settings.expandOnCapture) expandFromPill();
     else flashPill();
   }
-  toast("Captured");
+  toast("已捕获");
 }
 
 /** Save pending edits whenever the panel might be about to go away. */

@@ -440,7 +440,7 @@ test("export and import a backup", async ({ page }) => {
     page.waitForEvent("download"),
     page.locator(".set-row", { hasText: "Export notes" }).getByRole("button").click(),
   ]);
-  expect(download.suggestedFilename()).toMatch(/^oxide-notes-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(download.suggestedFilename()).toMatch(/^etext-notes-\d{4}-\d{2}-\d{2}\.json$/);
   const path = await download.path();
   const backup = JSON.parse(readFileSync(path, "utf8"));
   expect(JSON.stringify(backup.state)).toContain("Back me up");

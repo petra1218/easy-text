@@ -168,12 +168,12 @@ export function shortcutRow(
 
   let cur = current;
   const field = h("button", "shortcut-field", displayAccelerator(cur));
-  field.title = "Click, then press a key combo. Backspace clears it, Esc cancels.";
+  field.title = "点击后按下组合键。Backspace 清除，Esc 取消。";
   field.addEventListener("click", () => {
     if (field.classList.contains("recording")) return;
     stopShortcutRecording();
     field.classList.add("recording");
-    field.textContent = "Press keys…";
+    field.textContent = "请按键…";
 
     const finish = () => {
       document.removeEventListener("keydown", onKey, true);

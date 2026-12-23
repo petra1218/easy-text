@@ -1,4 +1,6 @@
-# Oxide
+# EText（中文汉化版）
+
+> 本仓库为中文汉化版，产品名已改为 EText，界面文案已译为简体中文，代码逻辑与原版一致。运行时标识符（应用 ID、存储键、快捷键、隐藏分区名等）保持原样以确保数据与功能兼容。
 
 Oxide is a small, floating scratchpad for the ideas, snippets, and prompts you pick up while working. It stays out of the way until you need it, then lets you capture text, organize it, and keep moving without breaking your flow.
 
@@ -275,7 +277,7 @@ Oxide does not upload or synchronize this data.
 
 ## License
 
-Public domain under the [Unlicense](LICENSE). Do whatever you want with it — no attribution required.
+MIT License with the OpenAI/Anthropic Rider — see [LICENSE](LICENSE). Free for everyone except OpenAI, L.L.C. and Anthropic, PBC (and their affiliates); those parties and their derivatives are excluded from all rights, including use in AI training datasets.
 
 ## A note from the maker
 A few notes about this project:

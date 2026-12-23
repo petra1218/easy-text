@@ -12,13 +12,13 @@ const RELEASES_URL = `${GITHUB_URL}/releases/latest`;
 const LATEST_API = "https://api.github.com/repos/HologramSteve/oxidized/releases/latest";
 
 /**
- * "Check for updates": one request to GitHub, only when clicked — Oxide never
+ * "Check for updates": one request to GitHub, only when clicked — EText never
  * phones home on its own.
  */
 function updateRow(): HTMLElement {
   let latestUrl = RELEASES_URL;
   let state: "idle" | "checking" | "newer" = "idle";
-  const row = actionRow("Updates", `You're on v${env.version}`, "Check", () => void check());
+  const row = actionRow("更新", `当前版本 v${env.version}`, "检查", () => void check());
   const sub = row.querySelector("small")!;
   const btn = row.querySelector("button")!;
   const check = async () => {
@@ -28,7 +28,7 @@ function updateRow(): HTMLElement {
       return;
     }
     state = "checking";
-    btn.textContent = "Checking…";
+    btn.textContent = "检查中…";
     try {
       const res = await fetch(LATEST_API, { headers: { Accept: "application/vnd.github+json" } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -37,18 +37,18 @@ function updateRow(): HTMLElement {
       if (isNewerVersion(tag, env.version)) {
         state = "newer";
         latestUrl = release.html_url || RELEASES_URL;
-        sub.textContent = `${tag} is available (you have v${env.version})`;
-        btn.textContent = "Download";
+        sub.textContent = `有新版本 ${tag}（当前 v${env.version}）`;
+        btn.textContent = "下载";
         btn.classList.add("primary");
         return;
       }
-      sub.textContent = `v${env.version} is the latest version`;
+      sub.textContent = `v${env.version} 已是最新版本`;
     } catch (err) {
       console.error("[oxide] update check failed", err);
-      sub.textContent = "Couldn't reach GitHub — try again later";
+      sub.textContent = "无法连接 GitHub —— 请稍后重试";
     }
     state = "idle";
-    btn.textContent = "Check";
+    btn.textContent = "检查";
   };
   return row;
 }
@@ -63,35 +63,35 @@ export function aboutRows(): HTMLElement[] {
   ] as const) {
     const img = document.createElement("img");
     img.src = src;
-    img.alt = "oxidized logo";
+    img.alt = "EText 标志";
     img.className = cls;
     img.draggable = false;
     mark.appendChild(img);
   }
   hero.appendChild(mark);
-  hero.appendChild(h("div", "info-logo", "oxidized"));
-  hero.appendChild(h("div", "info-version", `v${env.version} · open source`));
+  hero.appendChild(h("div", "info-logo", "EText"));
+  hero.appendChild(h("div", "info-version", `v${env.version} · 开源`));
   hero.appendChild(
     h(
       "div",
       "info-desc",
-      "A floating, keyboard-first scratchpad for scattered AI work. Double-tap to capture text from anywhere, stage prompts, copy batches as lists."
+      "一款悬浮、键盘优先的便签，收集 AI 工作中零散的内容。双击即可从任意处捕获文本、暂存提示词、批量复制为列表。"
     )
   );
 
   const linkRow = (title: string, sub: string, url: string) =>
-    actionRow(title, sub, "Open", () => platform.openExternal(url));
+    actionRow(title, sub, "打开", () => platform.openExternal(url));
 
   return [
     hero,
     updateRow(),
-    h("div", "set-group", "Links"),
-    linkRow("GitHub", "Source code, issues and releases", GITHUB_URL),
-    linkRow("X / Twitter", "Follow the developer", X_URL),
+    h("div", "set-group", "链接"),
+    linkRow("GitHub", "源代码、问题反馈与版本发布", GITHUB_URL),
+    linkRow("X / Twitter", "关注开发者", X_URL),
     h(
       "div",
       "set-note",
-      "Built with Rust + Tauri. Inspired by Copper by shadcn. Everything stays on your machine."
+      "基于 Rust + Tauri 构建，灵感来自 shadcn 的 Copper。所有数据仅保存在本机。"
     ),
   ];
 }

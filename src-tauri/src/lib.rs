@@ -160,17 +160,17 @@ pub fn request_quit(app: &AppHandle) {
 }
 
 fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, "show", "Show Oxide", true, None::<&str>)?;
-    let new_note = MenuItem::with_id(app, "new-note", "New note…", true, None::<&str>)?;
-    let capture = MenuItem::with_id(app, "capture", "Capture clipboard", true, None::<&str>)?;
-    let settings = MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
-    let hide = MenuItem::with_id(app, "hide", "Hide", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Oxide", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", "显示 EText", true, None::<&str>)?;
+    let new_note = MenuItem::with_id(app, "new-note", "新建笔记…", true, None::<&str>)?;
+    let capture = MenuItem::with_id(app, "capture", "捕获剪贴板", true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "settings", "设置…", true, None::<&str>)?;
+    let hide = MenuItem::with_id(app, "hide", "隐藏", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "退出 EText", true, None::<&str>)?;
     let sep = || PredefinedMenuItem::separator(app);
     let menu = Menu::with_items(app, &[&show, &new_note, &capture, &sep()?, &settings, &hide, &sep()?, &quit])?;
 
     let mut tray = TrayIconBuilder::with_id("oxide")
-        .tooltip("Oxide")
+        .tooltip("EText")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -278,7 +278,7 @@ pub fn run() {
             commands::debug_log,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building Oxide");
+        .expect("error while building EText");
 
     app.run(|app, event| match event {
         RunEvent::ExitRequested { api, .. } => {
