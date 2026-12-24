@@ -21,6 +21,17 @@ export interface NoteEntry {
 
 export type CopyFormat = "plain" | "numbered" | "markdown";
 
+/** Where every new note lands. */
+export const INBOX_TITLE = "收件箱";
+
+/** Which slice of the notes the history view shows. */
+export type HistoryFilter =
+  | { kind: "all" }
+  | { kind: "important" }
+  | { kind: "section"; sectionId: string }
+  | { kind: "archive" }
+  | { kind: "trash" };
+
 // ---------------------------------------------------------------------------
 // Construction
 // ---------------------------------------------------------------------------
@@ -30,27 +41,27 @@ export function createSection(title: string, collapsed = false): Section {
 }
 
 function createNote(text: string): Note {
+  // `done` is a legacy field: old data still carries it, nothing writes it now.
   return { id: newId(), text, done: false, createdAt: Date.now() };
 }
 
 /** First-run content. */
 export function seedState(): AppState {
-  const welcome = createSection("欢迎");
-  welcome.notes = [
-    "**这是 EText** —— 一款悬浮便签，帮你收集 AI 工作中零散的内容。在下方输入即可暂存提示词，随用随勾选。",
-    "**键盘优先：**方向键切换，`Space` 标记完成，`Enter` 编辑，`Ctrl+C` 复制，`Ctrl+Alt+C` 将选中笔记复制为编号列表。按 `?` 查看全部快捷键。",
-    "右键点击卡片可使用「复制为列表」「合并笔记」「移动到…」等更多操作。",
-    "桌面端：`Ctrl+Shift+C` 可随时将剪贴板内容捕获为笔记，`Ctrl+Shift+Space` 显示 / 隐藏此面板。",
+  const inbox = createSection(INBOX_TITLE);
+  inbox.notes = [
+    "**这是 EText** —— 悬浮在屏幕上的随手记录。看着别的东西时想到什么，在这里敲一行回车。",
+    "回车 = 记录 + 复制到剪贴板，输入框随即清空；`Shift+Enter` 换行，最多 5 行。",
+    "按 `Esc` 缩成胶囊，草稿会留着；点胶囊或按 `Ctrl+Shift+Space` 再展开。",
+    "历史在 `⋯` 菜单里（或按 `Ctrl+H`）：可搜索、按分区筛选、归档与恢复。",
   ].map(createNote);
-  const prompts = createSection("提示词队列");
-  return { sections: [welcome, prompts], activeSectionId: prompts.id };
+  return { sections: [inbox], activeSectionId: inbox.id };
 }
 
 // ---------------------------------------------------------------------------
 // Queries
 // ---------------------------------------------------------------------------
 
-/** Sections shown in the main list (everything but Archive and Trash). */
+/** Sections shown in the history view (everything but Archive and Trash). */
 export function visibleSections(state: AppState): Section[] {
   return state.sections.filter((section) => !isHidden(section));
 }
@@ -72,7 +83,7 @@ export function findEntry(state: AppState, id: string): NoteEntry | null {
   return null;
 }
 
-/** The given notes with their sections, in display order. */
+/** The given notes with their sections, in storage order. */
 export function findEntries(state: AppState, ids: Iterable<string>): NoteEntry[] {
   const want = new Set(ids);
   const out: NoteEntry[] = [];
@@ -85,31 +96,31 @@ export function findEntries(state: AppState, ids: Iterable<string>): NoteEntry[]
   return out;
 }
 
-export function matchesFilter(note: Note, query: string, hideCompleted: boolean): boolean {
-  if (hideCompleted && note.done) return false;
+export function matchesQuery(note: Note, query: string): boolean {
   if (!query) return true;
   return note.text.toLowerCase().includes(query.toLowerCase());
 }
 
-/** Notes currently visible (search-filtered, sections expanded), in display order. */
-export function visibleNotes(state: AppState, query: string, hideCompleted: boolean): Note[] {
-  const out: Note[] = [];
-  for (const section of visibleSections(state)) {
-    if (section.collapsed && !query) continue;
+/**
+ * The history timeline: every note of the filtered slice, newest first,
+ * regardless of which section it sits in.
+ */
+export function timelineEntries(state: AppState, query: string, filter: HistoryFilter): NoteEntry[] {
+  let sections: Section[];
+  if (filter.kind === "archive") sections = state.sections.filter(isArchive);
+  else if (filter.kind === "trash") sections = state.sections.filter(isTrash);
+  else sections = visibleSections(state);
+
+  const out: NoteEntry[] = [];
+  for (const section of sections) {
+    if (filter.kind === "section" && section.id !== filter.sectionId) continue;
     for (const note of section.notes) {
-      if (matchesFilter(note, query, hideCompleted)) out.push(note);
+      if (filter.kind === "important" && !note.important) continue;
+      if (!matchesQuery(note, query)) continue;
+      out.push({ note, section });
     }
   }
-  return out;
-}
-
-/** Open tasks in the main list — the number on the pill. */
-export function remainingCount(state: AppState): number {
-  let count = 0;
-  for (const section of visibleSections(state)) {
-    for (const note of section.notes) if (!note.done) count++;
-  }
-  return count;
+  return out.sort((a, b) => b.note.createdAt - a.note.createdAt);
 }
 
 export function archivedNotes(state: AppState): Note[] {
@@ -118,13 +129,6 @@ export function archivedNotes(state: AppState): Note[] {
 
 export function trashedNotes(state: AppState): Note[] {
   return state.sections.filter(isTrash).flatMap((section) => section.notes);
-}
-
-/** Done notes in the main list (Archive and Trash are left alone). */
-export function completedIds(state: AppState): string[] {
-  return visibleSections(state).flatMap((section) =>
-    section.notes.filter((note) => note.done).map((note) => note.id)
-  );
 }
 
 export function formatForCopy(notes: Note[], format: CopyFormat): string {
@@ -156,7 +160,18 @@ function archiveSection(state: AppState): Section {
   return hiddenSection(state, isArchive, ARCHIVE_TITLE);
 }
 
-/** Pull notes out of every section (except `keep`), in display order. */
+/** The section new notes land in — created at the front when missing. */
+export function inboxSection(state: AppState): Section {
+  let section = state.sections.find((s) => !isHidden(s) && s.title === INBOX_TITLE);
+  if (!section) {
+    section = createSection(INBOX_TITLE);
+    state.sections.unshift(section);
+  }
+  state.activeSectionId = section.id;
+  return section;
+}
+
+/** Pull notes out of every section (except `keep`), in storage order. */
 function takeNotes(state: AppState, ids: Iterable<string>, keep?: Section): Note[] {
   const want = new Set(ids);
   const taken: Note[] = [];
@@ -173,62 +188,16 @@ function takeNotes(state: AppState, ids: Iterable<string>, keep?: Section): Note
   return taken;
 }
 
-/**
- * Add a note. Never lands in Trash/Archive — if the target is hidden or
- * gone it falls back to the first visible section, creating one if needed.
- */
-export function addNote(state: AppState, text: string, sectionId?: string): Note | null {
+/** Add a note to the inbox. The text keeps its line breaks. */
+export function addNote(state: AppState, text: string): Note | null {
   const trimmed = text.trim();
   if (!trimmed) return null;
-  const target = sectionId ? findSection(state, sectionId) : undefined;
-  let section = target && !isHidden(target) ? target : firstVisibleSection(state);
-  if (!section) {
-    section = createSection("Notes");
-    state.sections.push(section);
-    state.activeSectionId = section.id;
-  }
   const note = createNote(trimmed);
-  section.notes.push(note);
+  inboxSection(state).notes.push(note);
   return note;
 }
 
-/** The non-empty lines of a paste, trimmed — for "one note per line". */
-export function splitLines(text: string): string[] {
-  return text
-    .split(/\r?\n/)
-    .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim())
-    .filter((line) => line.length > 0);
-}
-
-/**
- * Flip the done state: if any of the notes is open they all become done,
- * otherwise they all reopen. Returns the notes whose state changed.
- */
-export function toggleDone(state: AppState, ids: Iterable<string>): { changed: Note[]; done: boolean } | null {
-  const entries = findEntries(state, ids);
-  if (entries.length === 0) return null;
-  const done = entries.some((entry) => !entry.note.done);
-  const changed: Note[] = [];
-  for (const { note } of entries) {
-    if (note.done === done) continue;
-    note.done = done;
-    changed.push(note);
-  }
-  return { changed, done };
-}
-
-/** Mark notes done. Returns the ones that weren't already. */
-export function markDone(state: AppState, ids: Iterable<string>): Note[] {
-  const changed: Note[] = [];
-  for (const { note } of findEntries(state, ids)) {
-    if (note.done) continue;
-    note.done = true;
-    changed.push(note);
-  }
-  return changed;
-}
-
-/** Same any-then-all rule as toggleDone. Returns the new flag, or null if nothing matched. */
+/** Same any-then-all rule for the important flag. Returns the new flag, or null if nothing matched. */
 export function toggleImportant(state: AppState, ids: Iterable<string>): boolean | null {
   const entries = findEntries(state, ids);
   if (entries.length === 0) return null;
@@ -265,72 +234,7 @@ export function moveNotesToSection(state: AppState, ids: Iterable<string>, secti
   return moving;
 }
 
-/** Drag & drop: place notes right before or after another note. */
-export function placeNotesNextTo(
-  state: AppState,
-  ids: Iterable<string>,
-  targetId: string,
-  before: boolean
-): boolean {
-  const want = new Set(ids);
-  if (want.size === 0 || want.has(targetId)) return false;
-  const target = findEntry(state, targetId);
-  if (!target) return false;
-  const moving = takeNotes(state, want);
-  if (moving.length === 0) return false;
-  if (!isTrash(target.section)) for (const note of moving) delete note.deletedAt;
-  const index = target.section.notes.findIndex((note) => note.id === targetId);
-  target.section.notes.splice(before ? index : index + 1, 0, ...moving);
-  return true;
-}
-
-/** Shift notes one slot up or down, hopping section edges. Returns whether anything moved. */
-export function shiftNotes(state: AppState, ids: Iterable<string>, delta: -1 | 1): boolean {
-  const want = new Set(ids);
-  if (want.size === 0) return false;
-  const sections = visibleSections(state);
-  let moved = false;
-
-  if (delta === -1) {
-    for (let si = 0; si < sections.length; si++) {
-      const notes = sections[si].notes;
-      for (let i = 0; i < notes.length; i++) {
-        const note = notes[i];
-        if (!want.has(note.id)) continue;
-        if (i > 0 && !want.has(notes[i - 1].id)) {
-          notes.splice(i, 1);
-          notes.splice(i - 1, 0, note);
-          moved = true;
-        } else if (i === 0 && si > 0) {
-          notes.splice(i, 1);
-          sections[si - 1].notes.push(note);
-          i--; // the list shifted under us
-          moved = true;
-        }
-      }
-    }
-  } else {
-    for (let si = sections.length - 1; si >= 0; si--) {
-      const notes = sections[si].notes;
-      for (let i = notes.length - 1; i >= 0; i--) {
-        const note = notes[i];
-        if (!want.has(note.id)) continue;
-        if (i < notes.length - 1 && !want.has(notes[i + 1].id)) {
-          notes.splice(i, 1);
-          notes.splice(i + 1, 0, note);
-          moved = true;
-        } else if (i === notes.length - 1 && si < sections.length - 1) {
-          notes.splice(i, 1);
-          sections[si + 1].notes.unshift(note);
-          moved = true;
-        }
-      }
-    }
-  }
-  return moved;
-}
-
-/** Insert a copy right after each note. Returns the copies in display order. */
+/** Insert a copy right after each note. Returns the copies in storage order. */
 export function duplicateNotes(state: AppState, ids: Iterable<string>): Note[] {
   const want = new Set(ids);
   const copies: Note[] = [];
@@ -351,7 +255,7 @@ export function duplicateNotes(state: AppState, ids: Iterable<string>): Note[] {
 }
 
 /**
- * Join notes into the first one (display order), separated by blank lines.
+ * Join notes into the first one (storage order), separated by blank lines.
  * The others are removed for good — their text lives on in the merged note.
  */
 export function mergeNotes(state: AppState, ids: Iterable<string>): Note | null {
@@ -359,7 +263,6 @@ export function mergeNotes(state: AppState, ids: Iterable<string>): Note | null 
   if (entries.length < 2) return null;
   const first = entries[0].note;
   first.text = entries.map((entry) => entry.note.text).join("\n\n");
-  first.done = false;
   purgeNotes(
     state,
     entries.slice(1).map((entry) => entry.note.id)
@@ -371,32 +274,25 @@ export function archiveNotes(state: AppState, ids: Iterable<string>): Note[] {
   return moveNotesToSection(state, ids, archiveSection(state).id);
 }
 
-/** Bring notes back from Archive/Trash into the first visible section. */
+/** Bring notes back from Archive/Trash into the inbox. */
 export function restoreNotes(state: AppState, ids: Iterable<string>): Note[] {
-  let target = firstVisibleSection(state);
-  if (!target) {
-    target = createSection("Notes");
-    state.sections.unshift(target);
-    state.activeSectionId = target.id;
-  }
-  return moveNotesToSection(state, ids, target.id);
+  return moveNotesToSection(state, ids, inboxSection(state).id);
 }
 
 // ---------------------------------------------------------------------------
 // Sections
 // ---------------------------------------------------------------------------
 
-/** Append a section and make it the capture target. */
+/** Append a section. New notes keep landing in the inbox. */
 export function addSection(state: AppState, title: string): Section {
   const section = createSection(title || "新分区");
   state.sections.push(section);
-  state.activeSectionId = section.id;
   return section;
 }
 
 /**
  * Remove a section. Its notes either go to the Trash (`withNotes`) or move
- * to the first remaining visible section, which is created if there is none.
+ * to the inbox.
  */
 export function deleteSection(state: AppState, sectionId: string, withNotes: boolean): boolean {
   const index = state.sections.findIndex((section) => section.id === sectionId);
@@ -409,25 +305,13 @@ export function deleteSection(state: AppState, sectionId: string, withNotes: boo
       for (const note of removed.notes) note.deletedAt = now;
       trashSection(state).notes.push(...removed.notes);
     } else {
-      let fallback = firstVisibleSection(state);
-      if (!fallback) {
-        fallback = createSection("Notes");
-        state.sections.unshift(fallback);
-      }
-      fallback.notes.push(...removed.notes);
+      inboxSection(state).notes.push(...removed.notes);
     }
   }
   if (state.activeSectionId === sectionId) {
     state.activeSectionId = firstVisibleSection(state)?.id ?? "";
   }
   return true;
-}
-
-/** Collapse every visible section — or expand them all when they already are. */
-export function toggleAllCollapsed(state: AppState): void {
-  const sections = visibleSections(state);
-  const collapse = sections.some((section) => !section.collapsed);
-  for (const section of sections) section.collapsed = collapse;
 }
 
 // ---------------------------------------------------------------------------

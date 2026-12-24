@@ -271,6 +271,8 @@ pub fn run() {
             commands::open_data_dir,
             commands::pill_shrink,
             commands::pill_restore,
+            commands::quick_enter,
+            commands::quick_exit,
             commands::window_drag_start,
             commands::window_drag_end,
             commands::window_resize_start,

@@ -29,7 +29,7 @@ describe("mergeSettings", () => {
     const merged = mergeSettings({
       theme: "dark",
       sounds: false,
-      hideCompleted: true,
+      expandOnCapture: true,
       snapPosition: "top-right",
       snapDisplay: 12345,
       shortcuts: { togglePanel: "", doubleTapKey: "alt", doubleShiftWindowMs: 650 },
@@ -37,7 +37,7 @@ describe("mergeSettings", () => {
     });
     expect(merged.theme).toBe("dark");
     expect(merged.sounds).toBe(false);
-    expect(merged.hideCompleted).toBe(true);
+    expect(merged.expandOnCapture).toBe(true);
     expect(merged.snapPosition).toBe("top-right");
     expect(merged.snapDisplay).toBe(12345);
     expect(merged.shortcuts.togglePanel).toBe(""); // empty = no shortcut

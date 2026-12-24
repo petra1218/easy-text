@@ -2,19 +2,22 @@
 // face and the resize grip. It is the single renderer registered with the
 // scheduler — every invalidate() ends up in render() below.
 
-import { appRoot, DRAG_CLASS, h } from "./dom";
+import { appRoot, DRAG_CLASS, h, panelEl } from "./dom";
 import { expandFromPill, updatePillLabel } from "./pill";
 import { isDesktop } from "./platform";
 import { invalidate, flushRender, setRenderer, type Scope } from "./render";
 import { attachResizeGrip } from "./resize";
 import { ui, type View } from "./ui";
+import { applyWindowMode } from "./windowmode";
 import { stopShortcutRecording } from "./views/controls";
-import { createListView, renderList, renderSelection } from "./views/list";
+import { createHistoryView, renderHistory, renderSelection } from "./views/history";
+import { createQuickView, type QuickView } from "./views/quick";
 import { createSettingsView, type SettingsView } from "./views/settings";
 
-// the list view keeps its DOM for the whole session, so the search box and a
-// half-typed note survive a trip to Settings
-let listNodes: HTMLElement[] | null = null;
+// the quick strip and the history view keep their DOM for the whole session,
+// so a half-typed note and the search box survive a trip to Settings
+let quickView: QuickView | null = null;
+let historyNodes: HTMLElement[] | null = null;
 let settingsView: SettingsView | null = null;
 let mounted: { view: View; nodes: HTMLElement[] } | null = null;
 let pillFace: HTMLElement;
@@ -46,7 +49,8 @@ function buildPillFace(): HTMLElement {
 }
 
 function nodesFor(view: View): HTMLElement[] {
-  if (view === "list") return (listNodes ??= createListView().nodes);
+  if (view === "quick") return (quickView ??= createQuickView()).nodes;
+  if (view === "history") return (historyNodes ??= createHistoryView().nodes);
   return (settingsView = createSettingsView()).nodes;
 }
 
@@ -63,17 +67,24 @@ function showView(view: View): boolean {
 
 function render(dirty: ReadonlySet<Scope>): void {
   const changed = showView(ui.view);
-  if (ui.view === "list") {
-    if (changed || dirty.has("list")) renderList();
+  if (changed) {
+    panelEl()?.classList.toggle("mode-quick", ui.view === "quick");
+    applyWindowMode();
+  }
+  if (ui.view === "quick") {
+    // the strip exists to type into: it takes the caret as soon as it opens
+    if (changed) quickView?.focus();
+  } else if (ui.view === "history") {
+    if (changed || dirty.has("list")) renderHistory();
     else if (dirty.has("selection")) renderSelection();
   } else if (
     ui.view === "settings" &&
     !changed &&
     (dirty.has("settings") ||
       // the notes changed under an open Settings page (a delete finishing its
-      // exit animation, a capture, Undo): Data lists Archive/Trash and General
-      // lists the sections. Shortcuts is left alone so a recording survives.
-      (dirty.has("list") && (ui.settingsTab === "data" || ui.settingsTab === "general")))
+      // exit animation, a capture, Undo): Data lists Archive/Trash.
+      // Shortcuts is left alone so a recording survives.
+      (dirty.has("list") && ui.settingsTab === "data"))
   ) {
     // a freshly built page is already current
     stopShortcutRecording();

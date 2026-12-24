@@ -13,10 +13,7 @@
   "dedupeCaptures": true,
   "alwaysOnTop": true,
   "theme": "system",
-  "autoCompleteOnCopy": true,
   "expandOnCapture": false,
-  "hideCompleted": false,
   "launchAtLogin": false,
-  "hideOnEscape": false,
   "window": { "width": 380, "height": 680 }
 }

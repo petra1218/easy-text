@@ -1,15 +1,13 @@
 // Settings → General: how the panel looks and behaves.
 
-import { setCaptureTarget } from "../../actions";
 import { h } from "../../dom";
-import { visibleSections } from "../../notes";
 import { isDesktop } from "../../platform";
 import { store, updateSettings as update } from "../../store";
 import { setTheme } from "../../theme";
-import { segmentedRow, selectRow, toggleRow } from "../controls";
+import { segmentedRow, toggleRow } from "../controls";
 
 export function generalRows(): HTMLElement[] {
-  const { settings, state } = store;
+  const { settings } = store;
   const rows: HTMLElement[] = [
     segmentedRow(
       "外观",
@@ -37,39 +35,16 @@ export function generalRows(): HTMLElement[] {
         "登录此电脑时自动启动 EText",
         settings.launchAtLogin,
         (v) => update((s) => (s.launchAtLogin = v))
-      ),
-      toggleRow(
-        "Esc 隐藏面板",
-        "当没有可关闭或取消选择的内容时",
-        settings.hideOnEscape,
-        (v) => update((s) => (s.hideOnEscape = v))
       )
     );
   }
 
-  rows.push(h("div", "set-group", "笔记"));
-  const targets = visibleSections(state);
-  if (targets.length > 0) {
-    const active = targets.find((section) => section.id === state.activeSectionId) ?? targets[0];
-    rows.push(
-      selectRow(
-        "默认分区",
-        "捕获内容和新建笔记存入的位置",
-        targets.map((section) => ({ value: section.id, label: section.title })),
-        active.id,
-        (sectionId) => setCaptureTarget(sectionId)
-      )
-    );
-  }
   rows.push(
-    toggleRow("隐藏已完成", "在主列表中隐藏已完成的笔记", settings.hideCompleted, (v) =>
-      update((s) => (s.hideCompleted = v))
-    ),
     toggleRow(
-      "复制后标记完成",
-      "将笔记复制为列表后标记为完成",
-      settings.autoCompleteOnCopy,
-      (v) => update((s) => (s.autoCompleteOnCopy = v))
+      "捕获后展开",
+      "捕获剪贴板内容后从胶囊展开到速记条",
+      settings.expandOnCapture,
+      (v) => update((s) => (s.expandOnCapture = v))
     )
   );
 

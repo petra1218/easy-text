@@ -89,7 +89,7 @@ function wireDesktopEvents(): void {
   });
   platform.on("newNote", () => {
     if (ui.pill) expandFromPill();
-    navigateTo("list");
+    navigateTo("quick");
     requestAnimationFrame(() => document.getElementById("composer-input")?.focus());
   });
   // the webview's own menu (Reload, Inspect, …) has no place in the panel;

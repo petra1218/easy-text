@@ -1,17 +1,20 @@
-// Keyboard navigation and shortcuts inside the panel.
+// Keyboard shortcuts.
+//
+// The quick strip owns almost nothing — its own field handles Enter and Esc.
+// The history view owns list navigation and the note commands. Ctrl+, opens
+// Settings from anywhere.
 
 import {
   archiveNotes,
   copyNotes,
   deleteNotes,
   duplicateNotes,
-  jumpToSection,
+  filterToSectionIndex,
   mergeNotes,
-  moveNotesBy,
   navigateTo,
+  openHistory,
   openSettings,
   startEditing,
-  toggleDone,
   toggleImportant,
   undo,
 } from "./actions";
@@ -19,8 +22,7 @@ import { closeCheatSheet, isCheatSheetOpen, toggleCheatSheet } from "./cheatshee
 import { isComposing, isTextField } from "./dom";
 import { isConfirmOpen } from "./confirm";
 import { handleMenuKey } from "./menu";
-import { isDesktop, platform } from "./platform";
-import { flushState, store } from "./store";
+import { isDesktop } from "./platform";
 import { invalidate } from "./render";
 import {
   clearSelection,
@@ -35,10 +37,17 @@ function focusField(id: string): void {
   document.getElementById(id)?.focus();
 }
 
+function clearQuery(): void {
+  ui.query = "";
+  const search = document.getElementById("search");
+  if (search instanceof HTMLInputElement) search.value = "";
+  invalidate();
+}
+
 function onKeyDown(e: KeyboardEvent): void {
   // autofill and some IMEs dispatch keydown events without a key
   if (ui.pill || !e.key || isComposing(e)) return;
-  // an open menu owns the keyboard: nothing may act on the list behind it
+  // an open menu owns the keyboard: nothing may act on the view behind it
   if (handleMenuKey(e)) return;
 
   const inField = isTextField(e.target);
@@ -61,15 +70,42 @@ function onKeyDown(e: KeyboardEvent): void {
     return;
   }
 
-  if (ui.view !== "list") {
-    if (e.key === "Escape") navigateTo("list");
+  // ---- quick strip: only the two ways into the history view
+  if (ui.view === "quick") {
+    if (mod && key === "h") {
+      e.preventDefault();
+      openHistory();
+      return;
+    }
+    if ((mod && key === "f") || (!inField && e.key === "/")) {
+      e.preventDefault();
+      openHistory(true);
+      return;
+    }
+    if (!inField && e.key === "?") {
+      e.preventDefault();
+      toggleCheatSheet();
+    }
     return;
   }
 
-  // global-ish shortcuts that work anywhere in the panel
+  if (ui.view === "settings") {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      navigateTo(ui.returnView);
+    }
+    return;
+  }
+
+  // ---- history view
   if (mod && key === "f") {
     e.preventDefault();
     focusField("search");
+    return;
+  }
+  if (mod && key === "h") {
+    e.preventDefault();
+    navigateTo("quick");
     return;
   }
 
@@ -87,31 +123,26 @@ function onKeyDown(e: KeyboardEvent): void {
     return;
   }
 
-  // Ctrl+1…9 jumps to a section (by physical key, so Shift layouts still work)
+  // Ctrl+1…9 filters to a section (by physical key, so Shift layouts still work)
   const digit = /^Digit([1-9])$/.exec(e.code);
   if (mod && !e.altKey && digit) {
     e.preventDefault();
-    jumpToSection(Number(digit[1]) - 1);
+    filterToSectionIndex(Number(digit[1]) - 1);
     return;
   }
 
   if (e.key === "Escape") {
-    if (ui.selected.size === 0 && ui.focusedId === null) {
-      // nothing left to dismiss: optionally tuck the panel away
-      if (isDesktop && store.settings.hideOnEscape) {
-        void flushState();
-        platform.hide();
-      }
+    if (ui.query) {
+      clearQuery();
       return;
     }
-    clearSelection();
-    invalidate("selection");
-    return;
-  }
-
-  if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+    if (ui.selected.size > 0 || ui.focusedId !== null) {
+      clearSelection();
+      invalidate("selection");
+      return;
+    }
     e.preventDefault();
-    moveNotesBy(e.key === "ArrowUp" ? -1 : 1);
+    navigateTo("quick");
     return;
   }
 
@@ -129,20 +160,20 @@ function onKeyDown(e: KeyboardEvent): void {
 
   const ids = targetIds();
   if (ids.length === 0) {
-    // typing with nothing selected: jump to composer
-    if (e.key.length === 1 && !mod && !e.altKey) focusField("composer-input");
+    // typing with nothing selected goes to the search box
+    if (e.key.length === 1 && !mod && !e.altKey) focusField("search");
     return;
   }
 
-  if (e.key === " ") {
-    e.preventDefault();
-    toggleDone(ids);
-  } else if (e.key === "Enter") {
+  const inBin = ui.filter.kind === "archive" || ui.filter.kind === "trash";
+
+  if (e.key === "Enter") {
     e.preventDefault();
     startEditing(ids[0]);
   } else if (e.key === "Delete" || e.key === "Backspace") {
     e.preventDefault();
-    deleteNotes(ids);
+    // in the Trash a delete is final
+    deleteNotes(ids, { purge: ui.filter.kind === "trash" });
   } else if (mod && e.altKey && key === "c") {
     e.preventDefault();
     void copyNotes(ids, "numbered");
@@ -161,7 +192,7 @@ function onKeyDown(e: KeyboardEvent): void {
   } else if (mod && key === "i") {
     e.preventDefault();
     toggleImportant(ids);
-  } else if (mod && key === "e") {
+  } else if (mod && key === "e" && !inBin) {
     e.preventDefault();
     archiveNotes(ids);
   }

@@ -113,11 +113,8 @@ pub struct Settings {
     pub dedupe_captures: bool,
     pub always_on_top: bool,
     pub theme: Theme,
-    pub auto_complete_on_copy: bool,
     pub expand_on_capture: bool,
-    pub hide_completed: bool,
     pub launch_at_login: bool,
-    pub hide_on_escape: bool,
     pub window: WindowFrame,
 }
 
@@ -138,11 +135,8 @@ impl Default for Settings {
             dedupe_captures: true,
             always_on_top: true,
             theme: Theme::System,
-            auto_complete_on_copy: true,
             expand_on_capture: false,
-            hide_completed: false,
             launch_at_login: false,
-            hide_on_escape: false,
             window: WindowFrame {
                 width: DEFAULT_WINDOW.0,
                 height: DEFAULT_WINDOW.1,
@@ -240,11 +234,8 @@ pub fn merge_settings(raw: &Value) -> Settings {
         dedupe_captures: bool_or(src.get("dedupeCaptures"), d.dedupe_captures),
         always_on_top: bool_or(src.get("alwaysOnTop"), d.always_on_top),
         theme: one_of(src.get("theme"), d.theme),
-        auto_complete_on_copy: bool_or(src.get("autoCompleteOnCopy"), d.auto_complete_on_copy),
         expand_on_capture: bool_or(src.get("expandOnCapture"), d.expand_on_capture),
-        hide_completed: bool_or(src.get("hideCompleted"), d.hide_completed),
         launch_at_login: bool_or(src.get("launchAtLogin"), d.launch_at_login),
-        hide_on_escape: bool_or(src.get("hideOnEscape"), d.hide_on_escape),
         window: window_frame(src.get("window")),
     }
 }
@@ -287,7 +278,6 @@ mod tests {
             "sounds": "yes",
             "theme": "dark",
             "alwaysOnTop": false,
-            "hideOnEscape": true,
             "unknown": 1
         }));
         assert_eq!(s.shortcuts.toggle_panel, "");
@@ -300,7 +290,6 @@ mod tests {
         assert!(s.sounds);
         assert_eq!(s.theme, Theme::Dark);
         assert!(!s.always_on_top);
-        assert!(s.hide_on_escape);
         let out = serde_json::to_value(&s).unwrap();
         assert!(out.get("unknown").is_none());
     }

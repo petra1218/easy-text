@@ -7,28 +7,28 @@ import { isDesktop } from "./platform";
 import { store } from "./store";
 
 const PANEL_KEYS: [string, string][] = [
-  ["↑ ↓", "在笔记间移动 · Shift 扩展选择"],
-  ["Alt ↑ ↓", "移动选中的笔记"],
-  ["Space", "标记完成 / 未完成"],
-  ["Enter", "编辑选中的笔记"],
+  ["↑ ↓", "在记录间移动 · Shift 扩展选择"],
+  ["Enter", "编辑选中的记录"],
   ["Ctrl C", "复制 · Ctrl Alt C 复制为列表"],
-  ["Ctrl A", "全选可见笔记"],
+  ["Ctrl A", "全选可见记录"],
   ["Ctrl D", "创建副本"],
   ["Ctrl I", "标记重要"],
-  ["Ctrl M", "合并选中的笔记"],
+  ["Ctrl M", "合并选中的记录"],
   ["Ctrl E", "归档"],
-  ["Del", "移入回收站"],
+  ["Del", "移入回收站（回收站内为永久删除）"],
   ["Ctrl Z", "撤销删除或归档"],
-  ["Ctrl 1–9", "跳转到分区"],
+  ["Ctrl 1–9", "筛选到第 N 个分区"],
   ["/ 或 Ctrl F", "搜索"],
+  ["Ctrl H", "打开 / 关闭历史"],
+  ["Esc", "清搜索 → 清选择 → 回速记条"],
   ["Ctrl ,", "设置"],
   ["?", "显示此快捷键表"],
 ];
 
 const COMPOSER_KEYS: [string, string][] = [
-  ["Enter", "添加笔记"],
-  ["Shift Enter", "换行"],
-  ["Ctrl Shift Enter", "每行添加一条笔记"],
+  ["Enter", "保存并复制到剪贴板"],
+  ["Shift Enter", "换行（最多 5 行）"],
+  ["Esc", "缩成胶囊（草稿保留）"],
 ];
 
 let overlay: HTMLElement | null = null;
@@ -93,7 +93,7 @@ export function toggleCheatSheet(): void {
   head.appendChild(close);
   card.appendChild(head);
   const body = h("div", "keys-body");
-  body.append(...group("在列表中", PANEL_KEYS), ...group("在输入框中", COMPOSER_KEYS));
+  body.append(...group("在历史中", PANEL_KEYS), ...group("在速记条中", COMPOSER_KEYS));
   if (isDesktop) body.append(...group("全局", globalKeys()));
   card.appendChild(body);
   backdrop.appendChild(card);

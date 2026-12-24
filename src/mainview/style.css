@@ -1275,7 +1275,6 @@ body.web-mode #app {
   font: inherit;
   font-weight: 500;
   font-size: 12px;
-  text-transform: lowercase;
   color: var(--text-dim);
   cursor: inherit;
   text-align: left;
@@ -1715,4 +1714,144 @@ body.web-mode #app {
   line-height: 1.55;
   margin: 10px auto 0;
   max-width: 300px;
+}
+
+/* ------------------------------------------------------------ quick strip */
+.panel.mode-quick {
+  width: 300px;
+  height: auto;
+  transform: translate(8px, 8px);
+  border-radius: 16px;
+}
+
+.panel.mode-quick .resize-grip {
+  display: none;
+}
+
+.quickbar {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px;
+}
+
+.quick-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  background: var(--card-bg);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font: inherit;
+  line-height: 18px;
+  color: var(--text);
+  box-shadow: var(--shadow-card);
+  max-height: 104px;
+}
+
+.quick-input::placeholder {
+  color: var(--text-faint);
+}
+
+/* ---------------------------------------------------------- history view */
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+
+.filters::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  border: 1px solid var(--hairline);
+  background: var(--card-bg);
+  color: var(--text-dim);
+  border-radius: 100px;
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.chip.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: transparent;
+}
+
+.chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.chip-input {
+  flex-shrink: 0;
+  width: 96px;
+  border: 1px solid var(--ring);
+  outline: none;
+  background: var(--card-bg);
+  color: var(--text);
+  border-radius: 100px;
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 11.5px;
+}
+
+.daygroup {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 8px 2px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-dim);
+  background: var(--panel-bg);
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+  font-size: 10.5px;
+  color: var(--text-faint);
+}
+
+.card-when {
+  white-space: nowrap;
+}
+
+.card-section {
+  padding: 1px 7px;
+  border-radius: 100px;
+  background: var(--card-bg);
+  border: 1px solid var(--hairline);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.card-section.tinted {
+  border-color: transparent;
+  color: var(--pastel-ink);
+}
+
+.panel.pill .quickbar,
+.panel.pill .filters {
+  opacity: 0;
+  pointer-events: none;
 }

@@ -9,14 +9,14 @@ import { confirmAction } from "./confirm";
 import { allowMotion } from "./dom";
 import { closeMenu } from "./menu";
 import * as notes from "./notes";
-import type { CopyFormat } from "./notes";
+import type { CopyFormat, HistoryFilter } from "./notes";
 import { isDesktop, platform } from "./platform";
 import { afterRender, invalidate } from "./render";
-import { clearSelection, deselect, scrollFocusedIntoView, selectOnly, targetIds } from "./selection";
+import { clearSelection, deselect, selectOnly } from "./selection";
 import { sounds } from "./sounds";
-import { canUndo, clearUndo, persist, popUndo, pushUndo, saveSettings, store } from "./store";
+import { canUndo, clearUndo, persist, popUndo, pushUndo, store } from "./store";
 import { toast } from "./toast";
-import { resetSettingsPagination, searchQuery, ui, type EditSession, type SettingsTab, type View } from "./ui";
+import { resetSettingsPagination, ui, type EditSession, type SettingsTab, type View } from "./ui";
 
 // ---------------------------------------------------------------------------
 // Navigation
@@ -25,6 +25,7 @@ import { resetSettingsPagination, searchQuery, ui, type EditSession, type Settin
 export function navigateTo(next: View): void {
   if (ui.view === next) return;
   if (ui.view === "settings") resetSettingsPagination();
+  if (next === "settings") ui.returnView = ui.view;
   ui.view = next;
   closeMenu();
   invalidate("list", "settings");
@@ -58,8 +59,8 @@ export async function refreshDisplays(): Promise<void> {
 // Notes
 // ---------------------------------------------------------------------------
 
-export function addNote(text: string, sectionId: string = store.state.activeSectionId): Note | null {
-  const note = notes.addNote(store.state, text, sectionId);
+export function addNote(text: string): Note | null {
+  const note = notes.addNote(store.state, text);
   if (!note) return null;
   ui.animEnter.add(note.id);
   persist();
@@ -67,47 +68,42 @@ export function addNote(text: string, sectionId: string = store.state.activeSect
   return note;
 }
 
-/** Add each line of a multi-line text as its own note. Returns how many were added. */
-export function addNotesFromLines(text: string): number {
-  let added = 0;
-  for (const line of notes.splitLines(text)) {
-    if (addNote(line)) added++;
+/**
+ * Quick entry: save the text as ONE note (line breaks kept), copy it to the
+ * clipboard and stay silent — the only feedback is a toast when the copy fails.
+ */
+export async function recordNote(text: string): Promise<boolean> {
+  const note = addNote(text);
+  if (!note) return false;
+  let ok = false;
+  try {
+    ok = await platform.copy(note.text);
+  } catch (err) {
+    console.error("[oxide] copy failed", err);
   }
-  if (added > 1) toast(`已添加 ${added} 条笔记`);
-  return added;
+  if (!ok) toast("已保存，未能复制到剪贴板");
+  return true;
 }
 
-/** Ctrl+1…9: jump to the nth visible section (expanding it) and focus its first note. */
-export function jumpToSection(index: number): void {
+/** Switch the history view to another slice of the notes. */
+export function setHistoryFilter(filter: HistoryFilter): void {
+  ui.filter = filter;
+  clearSelection();
+  invalidate("list");
+}
+
+/** Ctrl+1…9 in the history view: filter to the nth visible section. */
+export function filterToSectionIndex(index: number): void {
   const section = notes.visibleSections(store.state)[index];
   if (!section) return;
-  if (section.collapsed) {
-    section.collapsed = false;
-    persist();
-  }
-  const first = section.notes.find((note) =>
-    notes.matchesFilter(note, searchQuery(), store.settings.hideCompleted)
-  );
-  if (first) selectOnly(first.id);
-  else clearSelection();
-  invalidate();
-  afterRender(() => {
-    const el = document.querySelector<HTMLElement>(
-      `.section[data-section-id="${CSS.escape(section.id)}"]`
-    );
-    el?.scrollIntoView({ block: "nearest", behavior: allowMotion() ? "smooth" : "auto" });
-  });
-  toast(section.title);
+  setHistoryFilter({ kind: "section", sectionId: section.id });
 }
 
-export function toggleDone(ids: string[]): void {
-  const result = notes.toggleDone(store.state, ids);
-  if (!result) return;
-  for (const note of result.changed) ui.animCheck.add(note.id);
-  if (result.done) sounds.check();
-  else sounds.uncheck();
-  persist();
-  invalidate();
+/** Open the history view; `focusSearch` puts the caret in its search box. */
+export function openHistory(focusSearch = false): void {
+  navigateTo("history");
+  if (!focusSearch) return;
+  afterRender(() => document.getElementById("search")?.focus());
 }
 
 export function toggleImportant(ids: string[]): void {
@@ -183,11 +179,6 @@ export function deleteNotes(
   remove();
 }
 
-export function clearCompleted(): void {
-  const ids = notes.completedIds(store.state);
-  if (ids.length > 0) deleteNotes(ids);
-}
-
 export function duplicateNotes(ids: string[]): void {
   const copies = notes.duplicateNotes(store.state, ids);
   if (copies.length === 0) return;
@@ -214,25 +205,10 @@ export function mergeNotes(ids: string[]): void {
   toast("已合并");
 }
 
-/** Shift the targeted notes one slot up or down, hopping section edges. */
-export function moveNotesBy(delta: -1 | 1): void {
-  if (!notes.shiftNotes(store.state, targetIds(), delta)) return;
-  persist();
-  invalidate();
-  afterRender(scrollFocusedIntoView);
-}
-
 export function moveNotes(ids: string[], sectionId: string): void {
   if (notes.moveNotesToSection(store.state, ids, sectionId).length === 0) return;
   persist();
   invalidate(); // the list rebuild animates the cards to their new spots
-}
-
-/** Drag & drop onto a card. */
-export function dropNotesNextTo(ids: string[], targetId: string, before: boolean): void {
-  if (!notes.placeNotesNextTo(store.state, ids, targetId, before)) return;
-  persist();
-  invalidate();
 }
 
 export function archiveNotes(ids: string[]): void {
@@ -264,29 +240,7 @@ export async function copyNotes(ids: string[], format: CopyFormat): Promise<void
     console.error("[oxide] copy failed", err);
   }
   if (ok) sounds.copy();
-  // copying as a list usually means "handed off" — optionally tick them off
-  let completed = false;
-  if (ok && format !== "plain" && store.settings.autoCompleteOnCopy) {
-    const changed = notes.markDone(
-      store.state,
-      copied.map((note) => note.id)
-    );
-    if (changed.length > 0) {
-      for (const note of changed) ui.animCheck.add(note.id);
-      completed = true;
-      persist();
-      invalidate();
-    }
-  }
-  toast(
-    !ok
-      ? "复制失败"
-      : format === "plain"
-        ? "已复制"
-        : completed
-          ? "已复制为列表 · 标记为完成"
-          : "已复制为列表"
-  );
+  toast(!ok ? "复制失败" : format === "plain" ? "已复制" : "已复制为列表");
 }
 
 // ---------------------------------------------------------------------------
@@ -392,32 +346,11 @@ export function cancelRename(session: EditSession): void {
   invalidate();
 }
 
-/** Flip a section's collapsed flag and save. The caller updates or re-renders the DOM. */
-export function toggleSectionCollapsed(section: Section): void {
-  section.collapsed = !section.collapsed;
-  persist();
-}
-
-export function toggleAllCollapsed(): void {
-  notes.toggleAllCollapsed(store.state);
-  persist();
-  invalidate();
-}
-
 export function setSectionColor(section: Section, color: string): void {
   if (color) section.color = color;
   else delete section.color;
   persist();
   invalidate();
-}
-
-/** Choose where captures and new notes land. */
-export function setCaptureTarget(sectionId: string): void {
-  const section = notes.findSection(store.state, sectionId);
-  if (!section) return;
-  store.state.activeSectionId = section.id;
-  persist();
-  toast(`新笔记将存入 ${section.title}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -442,12 +375,6 @@ export function undo(): void {
 // ---------------------------------------------------------------------------
 // Settings shortcuts used outside the Settings page
 // ---------------------------------------------------------------------------
-
-export function toggleHideCompleted(): void {
-  store.settings.hideCompleted = !store.settings.hideCompleted;
-  void saveSettings();
-  invalidate();
-}
 
 
 // ---------------------------------------------------------------------------

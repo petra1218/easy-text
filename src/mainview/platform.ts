@@ -41,6 +41,9 @@ export interface Platform {
   // logical CSS px — never multiply by devicePixelRatio
   pillShrink(width: number, height: number): void;
   pillRestore(): void;
+  /** Quick-entry strip: fixed size, position still remembered. */
+  quickEnter(width: number, height: number): void;
+  quickExit(): void;
   windowDragStart(): void;
   windowDragEnd(): void;
   windowResizeStart(): void;
@@ -72,6 +75,8 @@ function desktopPlatform(oxide: OxideDesktopApi): Platform {
     openDataDir: () => oxide.openDataDir(),
     pillShrink: (width, height) => oxide.pillShrink(width, height),
     pillRestore: () => oxide.pillRestore(),
+    quickEnter: (width, height) => oxide.quickEnter(width, height),
+    quickExit: () => oxide.quickExit(),
     windowDragStart: () => oxide.windowDragStart(),
     windowDragEnd: () => oxide.windowDragEnd(),
     windowResizeStart: () => oxide.windowResizeStart(),
@@ -188,6 +193,8 @@ function browserPlatform(): Platform {
     openDataDir() {},
     pillShrink() {},
     pillRestore() {},
+    quickEnter() {},
+    quickExit() {},
     windowDragStart() {},
     windowDragEnd() {},
     windowResizeStart() {},

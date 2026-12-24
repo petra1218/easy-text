@@ -39,7 +39,7 @@ function buildTopbar(): HTMLElement {
   if (isDesktop) topbar.classList.add(DRAG_CLASS);
   const back = h("button", `iconbtn ${NO_DRAG_CLASS}`, "‹");
   back.title = "返回 (Esc)";
-  back.addEventListener("click", () => navigateTo("list"));
+  back.addEventListener("click", () => navigateTo(ui.returnView));
   topbar.appendChild(back);
   topbar.appendChild(h("div", "settings-title", "设置"));
   return topbar;

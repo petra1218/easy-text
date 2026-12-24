@@ -65,6 +65,8 @@ function createDesktopApi(): OxideDesktopApi {
     openDataDir: () => send(CMD.openDataDir),
     pillShrink: (width, height) => sendInOrder(CMD.pillShrink, { width, height }),
     pillRestore: () => sendInOrder(CMD.pillRestore),
+    quickEnter: (width, height) => sendInOrder(CMD.quickEnter, { width, height }),
+    quickExit: () => sendInOrder(CMD.quickExit),
     windowDragStart: () => sendInOrder(CMD.windowDragStart),
     windowDragEnd: () => sendInOrder(CMD.windowDragEnd),
     windowResizeStart: () => sendInOrder(CMD.windowResizeStart),

@@ -187,6 +187,18 @@ pub async fn pill_restore(app: AppHandle) {
 }
 
 #[tauri::command]
+pub async fn quick_enter(app: AppHandle, width: f64, height: f64) {
+    if is_dimension(width) && is_dimension(height) {
+        ctx(&app).panel.quick_enter(width, height);
+    }
+}
+
+#[tauri::command]
+pub async fn quick_exit(app: AppHandle) {
+    ctx(&app).panel.quick_exit();
+}
+
+#[tauri::command]
 pub async fn window_drag_start(app: AppHandle) {
     ctx(&app).panel.begin_drag();
 }

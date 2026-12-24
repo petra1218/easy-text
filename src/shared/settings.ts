@@ -95,11 +95,8 @@ export function mergeSettings(raw: unknown): OxideSettings {
     dedupeCaptures: bool(src.dedupeCaptures, d.dedupeCaptures),
     alwaysOnTop: bool(src.alwaysOnTop, d.alwaysOnTop),
     theme: oneOf(src.theme, THEMES, d.theme),
-    autoCompleteOnCopy: bool(src.autoCompleteOnCopy, d.autoCompleteOnCopy),
     expandOnCapture: bool(src.expandOnCapture, d.expandOnCapture),
-    hideCompleted: bool(src.hideCompleted, d.hideCompleted),
     launchAtLogin: bool(src.launchAtLogin, d.launchAtLogin),
-    hideOnEscape: bool(src.hideOnEscape, d.hideOnEscape),
     window: windowFrame(src.window),
   };
 }

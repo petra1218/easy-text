@@ -12,7 +12,7 @@ import { isDesktop, platform } from "./platform";
 
 // (.pill-face is NOT here — it carries the drag class statically)
 const GRAB_SURFACES =
-  ".panel, .list, .section, .cards, .cards-wrap, .composer, .settings, .empty-hint";
+  ".panel, .list, .filters, .settings, .empty-hint";
 
 function startsDrag(e: MouseEvent): boolean {
   const target = e.target as HTMLElement | null;

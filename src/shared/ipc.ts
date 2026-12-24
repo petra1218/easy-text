@@ -27,6 +27,8 @@ export const CMD = {
   openDataDir: "open_data_dir",
   pillShrink: "pill_shrink",
   pillRestore: "pill_restore",
+  quickEnter: "quick_enter",
+  quickExit: "quick_exit",
   windowDragStart: "window_drag_start",
   windowDragEnd: "window_drag_end",
   windowResizeStart: "window_resize_start",
@@ -105,6 +107,9 @@ export interface OxideDesktopApi {
   // logical CSS px — never multiply by devicePixelRatio
   pillShrink(width: number, height: number): void;
   pillRestore(): void;
+  /** Quick-entry strip: fixed size, position still remembered. */
+  quickEnter(width: number, height: number): void;
+  quickExit(): void;
   windowDragStart(): void;
   windowDragEnd(): void;
   windowResizeStart(): void;

@@ -6,9 +6,9 @@ import { afterRender, invalidate } from "./render";
 import { store } from "./store";
 import { searchQuery, ui } from "./ui";
 
-/** Notes the list currently shows, in display order. */
+/** Notes the history view currently shows, newest first. */
 export function currentVisibleNotes(): Note[] {
-  return notes.visibleNotes(store.state, searchQuery(), store.settings.hideCompleted);
+  return notes.timelineEntries(store.state, searchQuery(), ui.filter).map((entry) => entry.note);
 }
 
 /**

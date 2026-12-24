@@ -74,20 +74,14 @@ export interface OxideSettings {
   dedupeCaptures: boolean;
   alwaysOnTop: boolean;
   theme: ThemePreference;
-  // mark notes as done after copying them as a list
-  autoCompleteOnCopy: boolean;
   // pop the window back out of the pill when a capture lands
   expandOnCapture: boolean;
   // last panel position (logical px), restored on launch. Owned by the
   // desktop backend — the view never writes it. Width/height in this blob are
   // ignored at startup: the window always opens at DEFAULT_WINDOW.
   window?: WindowFrame;
-  // hide completed notes in the main list
-  hideCompleted: boolean;
-  // start Oxide when the user signs in (desktop, packaged builds)
+  // start EText when the user signs in (desktop, packaged builds)
   launchAtLogin: boolean;
-  // Esc with nothing left to dismiss hides the panel (desktop)
-  hideOnEscape: boolean;
 }
 
 /** Design-baseline panel size (logical px). Applied on every launch. */
@@ -113,10 +107,7 @@ export const DEFAULT_SETTINGS: OxideSettings = {
   dedupeCaptures: true,
   alwaysOnTop: true,
   theme: "system",
-  autoCompleteOnCopy: true,
   expandOnCapture: false,
-  hideCompleted: false,
   launchAtLogin: false,
-  hideOnEscape: false,
   window: { ...DEFAULT_WINDOW },
 };

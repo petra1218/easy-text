@@ -3,8 +3,10 @@
 // invalidate() so the views re-render.
 
 import type { DisplayInfo } from "../shared/ipc";
+import type { HistoryFilter } from "./notes";
 
-export type View = "list" | "settings";
+/** quick = the entry strip, history = the timeline, settings = the settings pages. */
+export type View = "quick" | "history" | "settings";
 
 /** The pages of Settings, in tab order. */
 export type SettingsTab = "general" | "shortcuts" | "data" | "about";
@@ -19,10 +21,14 @@ export interface EditSession {
 }
 
 export const ui = {
-  view: "list" as View,
+  view: "quick" as View,
+  /** The view Settings was opened from — Esc / ‹ goes back there. */
+  returnView: "quick" as View,
   settingsTab: "general" as SettingsTab,
   /** Raw search box content; use searchQuery() for matching. */
   query: "",
+  /** Which slice of the notes the history view shows. */
+  filter: { kind: "all" } as HistoryFilter,
   selected: new Set<string>(),
   focusedId: null as string | null,
   /** Note being edited in place. */
@@ -37,14 +43,11 @@ export const ui = {
   trashVisibleCount: SETTINGS_PAGE_SIZE,
   /** Connected displays, for the snap-display picker (desktop). */
   displays: [] as DisplayInfo[],
-  // One-shot animations, consumed by the next list render:
+  // One-shot animations, consumed by the next history render:
   /** cards that should play their entrance */
   animEnter: new Set<string>(),
-  /** cards whose check should pop */
+  /** cards whose important flag should pop */
   animPop: new Set<string>(),
-  // done-state just flipped: render the old state, then toggle a frame later
-  // so the checkbox fill / checkmark draw / strikethrough transitions run
-  animCheck: new Set<string>(),
 };
 
 /** The active search text, normalized. Empty means "no search". */

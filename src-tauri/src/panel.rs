@@ -54,6 +54,8 @@ pub struct Panel {
     motion: Arc<Mutex<MotionState>>,
     /// native frame captured right before shrinking to the pill
     pre_pill: Mutex<Option<Rect>>,
+    /// native frame captured right before shrinking to the quick-entry strip
+    pre_quick: Mutex<Option<Rect>>,
     /// bumped on every move/resize; a delayed save only runs if it is still current
     bounds_saver: Debouncer,
 }
@@ -160,6 +162,7 @@ impl Panel {
             epoch: Instant::now(),
             motion: Arc::new(Mutex::new(MotionState { motion: Motion::default(), ticking: false })),
             pre_pill: Mutex::new(None),
+            pre_quick: Mutex::new(None),
             bounds_saver: Debouncer::new(Duration::from_millis(BOUNDS_SAVE_DELAY_MS)),
         }
     }
@@ -224,6 +227,7 @@ impl Panel {
                     // a (re)loaded view always starts expanded — drop any pill frame
                     off_main(&app, |panel| {
                         panel.pill_restore();
+                        panel.quick_exit();
                         panel.show();
                     });
                 }
@@ -434,6 +438,53 @@ impl Panel {
         let _ = win.set_size(Size::Physical(PhysicalSize::new(frame.width, frame.height)));
     }
 
+    /// Shrink the native window to the quick-entry strip. Sizes are logical px.
+    /// Unlike the pill this keeps the frame in the saved bounds (the position is
+    /// still remembered) and never touches the pill snapshot.
+    pub fn quick_enter(&self, width: f64, height: f64) {
+        let Some(win) = self.window() else { return };
+        self.cancel_motion();
+        // coming out of the pill: restore its frame first so the snapshot below
+        // is a real panel frame, not the pill's own tiny one
+        if self.in_pill() && !self.in_quick() {
+            self.pill_restore();
+        }
+        {
+            let mut pre = self.pre_quick.lock().unwrap_or_else(|e| e.into_inner());
+            if pre.is_none() {
+                *pre = frame_of(&win);
+            }
+        }
+        // leaving the pill for good: its snapshot is no longer needed
+        let _ = self.pre_pill.lock().unwrap_or_else(|e| e.into_inner()).take();
+        let _ = win.set_resizable(false);
+        let _ = win.set_min_size(None::<Size>);
+        let _ = win.set_size(Size::Logical(LogicalSize::new(width.round(), height.round())));
+    }
+
+    /// Grow the window back to the frame it had before the quick strip.
+    pub fn quick_exit(&self) {
+        let before = self.pre_quick.lock().unwrap_or_else(|e| e.into_inner()).take();
+        let (Some(before), Some(win)) = (before, self.window()) else { return };
+        self.cancel_motion();
+        let _ = win.set_min_size(Some(Size::Logical(LogicalSize::new(MIN_WINDOW.0, MIN_WINDOW.1))));
+        let _ = win.set_resizable(true);
+        let now = frame_of(&win).unwrap_or(before);
+        let mut frame = Rect { x: now.x, y: now.y, width: before.width, height: before.height };
+        // the strip was dragged somewhere: make sure the panel grows back on-screen
+        if now.x != before.x || now.y != before.y {
+            if let Ok(Some(m)) = win.current_monitor() {
+                frame = fit_into(frame, work_area(&m));
+            }
+        }
+        let _ = win.set_position(Position::Physical(PhysicalPosition::new(frame.x, frame.y)));
+        let _ = win.set_size(Size::Physical(PhysicalSize::new(frame.width, frame.height)));
+    }
+
+    fn in_quick(&self) -> bool {
+        self.pre_quick.lock().map(|p| p.is_some()).unwrap_or(false)
+    }
+
     fn in_pill(&self) -> bool {
         self.pre_pill.lock().map(|p| p.is_some()).unwrap_or(false)
     }
@@ -495,8 +546,8 @@ impl Panel {
     }
 
     pub fn begin_resize(&self) {
-        // the pill has a fixed size
-        if self.in_pill() {
+        // the pill and the quick strip have a fixed size
+        if self.in_pill() || self.in_quick() {
             return;
         }
         let Some(win) = self.window() else { return };

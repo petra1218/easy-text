@@ -4,14 +4,13 @@
 import { DEFAULT_WINDOW } from "../shared/types";
 import { panelEl } from "./dom";
 import { closeMenu } from "./menu";
-import { remainingCount } from "./notes";
 import { platform } from "./platform";
 import { sounds } from "./sounds";
-import { store } from "./store";
 import { ui } from "./ui";
+import { enterPillWindow, leavePillWindow } from "./windowmode";
 
-const PILL_W = 160;
-const PILL_H = 44;
+const PILL_W = 96;
+const PILL_H = 36;
 // the native window is the pill plus 8px on each side (see .panel.pill)
 const PILL_WINDOW_MARGIN = 16;
 // slightly longer than the 0.3s CSS morph
@@ -28,9 +27,7 @@ let pillFlashTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function updatePillLabel(): void {
   const label = document.getElementById("pill-label");
-  if (!label) return;
-  const remaining = remainingCount(store.state);
-  label.textContent = `EText - ${remaining} 项待办`;
+  if (label) label.textContent = "EText";
 }
 
 /** Pulse the pill so a capture is noticeable while the panel is collapsed. */
@@ -72,6 +69,7 @@ export function minimizeToPill(): void {
   // the native frame first so expanding restores it exactly
   setTimeout(() => {
     if (generation !== morphGeneration) return;
+    enterPillWindow();
     platform.pillShrink(PILL_W + PILL_WINDOW_MARGIN, PILL_H + PILL_WINDOW_MARGIN);
   }, SHRINK_WINDOW_AFTER_MS);
 }
@@ -82,15 +80,17 @@ export function expandFromPill(): void {
   if (!panel) return;
   ui.pill = false;
   const generation = ++morphGeneration;
-  // grow the window first so the panel has room to morph back — the backend restores
-  // the exact native frame it snapshotted at minimize (sizes can't stack)
-  platform.pillRestore();
+  // grow the window first so the panel has room to morph back — the backend
+  // restores the frame it snapshotted at minimize (sizes can't stack)
+  leavePillWindow();
   requestAnimationFrame(() => {
     if (generation !== morphGeneration) return;
     panel.classList.remove("pill", "pill-flash");
     panel.style.width = prePillW + "px";
     panel.style.height = prePillH + "px";
     sounds.pop();
+    // back to typing: the strip takes the caret again
+    if (ui.view === "quick") document.getElementById("composer-input")?.focus();
     setTimeout(() => {
       if (generation !== morphGeneration) return;
       panel.style.width = "";
