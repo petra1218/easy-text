@@ -1,4 +1,4 @@
-/* Oxide — floating scratchpad panel. Light, translucent, rounded. */
+/* EText — floating scratchpad panel. Light, translucent, rounded. */
 
 * {
   margin: 0;
@@ -1701,7 +1701,6 @@ body.web-mode #app {
   font-size: 21px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  text-transform: lowercase;
 }
 
 .info-version {

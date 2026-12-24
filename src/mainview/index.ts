@@ -1,4 +1,4 @@
-// Oxide — floating, keyboard-first scratchpad for scattered AI work.
+// EText — floating, keyboard-first scratchpad for scattered AI work.
 // Runs both as a plain website and inside the Tauri desktop window.
 //
 // This file is only the entry point; the app itself starts in ./app.ts.
@@ -7,6 +7,6 @@
 
 import { boot } from "./app";
 
-const APP_VERSION = "1.3.0";
+const APP_VERSION = "0.1.3";
 
 void boot(APP_VERSION);
