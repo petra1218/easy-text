@@ -1,11 +1,11 @@
-// The quick-entry strip: one input and two buttons, nothing else.
+// The quick-entry strip: a title row (brand + two buttons) and one input.
 //
 // Enter saves the text as a single note and copies it to the clipboard, then
 // clears the input — with no visual or sound feedback. Esc tucks the strip
 // into the pill and keeps the draft.
 
 import { recordNote } from "../actions";
-import { DRAG_CLASS, fitTextarea, h, isComposing, NO_DRAG_CLASS } from "../dom";
+import { DRAG_CLASS, fitTextarea, h, isComposing, NO_DRAG_CLASS, panelEl } from "../dom";
 import { closeMenu, isMenuOpen } from "../menu";
 import { showQuickMenu } from "../menus";
 import { minimizeToPill } from "../pill";
@@ -24,20 +24,51 @@ export interface QuickView {
   nodes: HTMLElement[];
   /** Put the caret in the input. */
   focus(): void;
+  /** Measure the strip and resize the native window to match it. */
+  sync(): void;
 }
 
 export function createQuickView(): QuickView {
   const bar = h("div", "quickbar");
-  if (isDesktop) bar.classList.add(DRAG_CLASS);
+
+  // Title row: brand on the left, the two buttons on the right. The row drags
+  // the window; the buttons themselves don't.
+  const title = h("div", "quick-title");
+  if (isDesktop) title.classList.add(DRAG_CLASS);
+  title.appendChild(h("span", "quick-brand", "EText"));
+
+  const menuBtn = h("button", `iconbtn ${NO_DRAG_CLASS}`, "⋯");
+  menuBtn.title = "菜单";
+  menuBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    // second click toggles the menu closed instead of re-popping it
+    if (isMenuOpen()) {
+      closeMenu();
+      return;
+    }
+    const r = menuBtn.getBoundingClientRect();
+    showQuickMenu(r.left, r.bottom + 4);
+  });
+
+  const minBtn = h("button", `iconbtn ${NO_DRAG_CLASS}`, "–");
+  minBtn.title = "收起为胶囊";
+  minBtn.addEventListener("click", () => minimizeToPill());
+
+  title.append(menuBtn, minBtn);
 
   const ta = h("textarea", `quick-input ${NO_DRAG_CLASS}`);
   ta.id = "composer-input";
   ta.rows = 1;
   ta.placeholder = "随手记一行，回车保存并复制";
 
+  // The native window is exactly the panel — resize it to what we measure.
+  const sync = () => {
+    syncQuickHeight((panelEl() ?? bar).offsetHeight);
+  };
+
   const grow = () => {
     fitTextarea(ta, MAX_INPUT_HEIGHT);
-    syncQuickHeight(bar.offsetHeight);
+    sync();
   };
 
   ta.addEventListener("input", grow);
@@ -52,7 +83,7 @@ export function createQuickView(): QuickView {
         if (!saved) return;
         ta.value = "";
         ta.style.height = "auto";
-        syncQuickHeight(bar.offsetHeight);
+        sync();
       });
       return;
     }
@@ -64,26 +95,8 @@ export function createQuickView(): QuickView {
     }
     // every other key (Ctrl+H, Ctrl+F, Ctrl+, …) belongs to the global shortcuts
   });
-  bar.appendChild(ta);
 
-  const menuBtn = h("button", `iconbtn ${NO_DRAG_CLASS}`, "⋯");
-  menuBtn.title = "菜单";
-  menuBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    // second click toggles the menu closed instead of re-popping it
-    if (isMenuOpen()) {
-      closeMenu();
-      return;
-    }
-    const r = menuBtn.getBoundingClientRect();
-    showQuickMenu(r.left, r.bottom + 4);
-  });
-  bar.appendChild(menuBtn);
+  bar.append(title, ta);
 
-  const minBtn = h("button", `iconbtn ${NO_DRAG_CLASS}`, "–");
-  minBtn.title = "收起为胶囊";
-  minBtn.addEventListener("click", () => minimizeToPill());
-  bar.appendChild(minBtn);
-
-  return { nodes: [bar], focus: () => ta.focus() };
+  return { nodes: [bar], focus: () => ta.focus(), sync };
 }

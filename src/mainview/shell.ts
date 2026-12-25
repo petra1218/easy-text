@@ -70,6 +70,8 @@ function render(dirty: ReadonlySet<Scope>): void {
   if (changed) {
     panelEl()?.classList.toggle("mode-quick", ui.view === "quick");
     applyWindowMode();
+    // the strip's real height is only known once it is in the DOM
+    if (ui.view === "quick") quickView?.sync();
   }
   if (ui.view === "quick") {
     // the strip exists to type into: it takes the caret as soon as it opens

@@ -9,9 +9,9 @@ import { ui } from "./ui";
 
 /** The quick strip's panel size in logical px (it grows with the input). */
 export const QUICK_W = 300;
-export const QUICK_H = 52;
-/** The native window is the panel plus 8px on each side (see .panel.mode-quick). */
-const WINDOW_MARGIN = 16;
+export const QUICK_H = 76;
+/** No shadow margin: the window is exactly the panel (see .panel.mode-quick). */
+const WINDOW_MARGIN = 0;
 
 type Mode = "full" | "quick" | "pill";
 

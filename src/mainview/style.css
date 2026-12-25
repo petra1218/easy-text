@@ -120,6 +120,10 @@ body.web-mode #app {
   height: min(680px, 92vh);
 }
 
+body.web-mode .panel.mode-quick {
+  margin: 0 auto;
+}
+
 #app {
   width: 100%;
   height: 100%;
@@ -1717,26 +1721,74 @@ body.web-mode #app {
 }
 
 /* ------------------------------------------------------------ quick strip */
+/* The native window is exactly the panel here: no shadow margin, so nothing
+   gets clipped into a rectangle around the rounded corners — just a hairline
+   that follows the radius. */
 .panel.mode-quick {
   width: 300px;
   height: auto;
-  transform: translate(8px, 8px);
   border-radius: 16px;
+  border: 1px solid var(--hairline);
+  box-shadow: none;
 }
 
 .panel.mode-quick .resize-grip {
   display: none;
 }
 
+/* The pill keeps its own look while the quick strip is the active view —
+   it still has its 8px shadow margin. */
+.panel.mode-quick.pill {
+  border-radius: 22px;
+  border-color: var(--panel-border);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.2);
+}
+
 .quickbar {
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
   gap: 6px;
   padding: 6px;
 }
 
-.quick-input {
+/* Title row: brand on the left, the two buttons on the right. The whole row
+   drags the window. */
+.quick-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: grab;
+}
+
+.quick-brand {
   flex: 1;
+  min-width: 0;
+  padding-left: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quick-title .iconbtn {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 13px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.quick-title .iconbtn:hover {
+  background: var(--card-bg);
+  box-shadow: var(--shadow-card);
+}
+
+.quick-input {
+  width: 100%;
   min-width: 0;
   border: none;
   outline: none;

@@ -7,6 +7,6 @@
 
 import { boot } from "./app";
 
-const APP_VERSION = "1.0.1";
+const APP_VERSION = "1.0.2";
 
 void boot(APP_VERSION);
