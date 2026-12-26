@@ -5,7 +5,7 @@
 // into the pill and keeps the draft.
 
 import { recordNote } from "../actions";
-import { DRAG_CLASS, fitTextarea, h, isComposing, NO_DRAG_CLASS, panelEl } from "../dom";
+import { DRAG_CLASS, fitTextarea, h, isComposing, NO_DRAG_CLASS } from "../dom";
 import { closeMenu, isMenuOpen } from "../menu";
 import { showQuickMenu } from "../menus";
 import { minimizeToPill } from "../pill";
@@ -61,9 +61,11 @@ export function createQuickView(): QuickView {
   ta.rows = 1;
   ta.placeholder = "随手记一行，回车保存并复制";
 
-  // The native window is exactly the panel — resize it to what we measure.
+  // Size the HWND to the strip itself (not .panel): the panel is 100% of the
+  // window in quick mode, so measuring it would just echo the last set_size.
   const sync = () => {
-    syncQuickHeight((panelEl() ?? bar).offsetHeight);
+    const h = Math.ceil(bar.getBoundingClientRect().height);
+    if (h > 0) syncQuickHeight(h);
   };
 
   const grow = () => {

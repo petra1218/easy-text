@@ -342,8 +342,10 @@ fn spawn_silent_installer(path: &Path) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
     const CREATE_NEW_PROCESS_GROUP: u32 = 0x00000200;
     const DETACHED_PROCESS: u32 = 0x00000008;
+    // Tauri's NSIS script: /S silent, /R relaunch after install, /UPDATE update
+    // mode (skips some first-run UI). Without /R the app stays quit.
     Command::new(path)
-        .arg("/S")
+        .args(["/S", "/R", "/UPDATE"])
         .creation_flags(CREATE_NEW_PROCESS_GROUP | DETACHED_PROCESS)
         .spawn()
         .map_err(|e| format!("无法启动安装程序: {e}"))?;

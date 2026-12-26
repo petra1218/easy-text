@@ -116,11 +116,13 @@ body.web-mode {
 }
 
 body.web-mode #app {
-  width: 380px;
+  width: 440px;
   height: min(680px, 92vh);
 }
 
 body.web-mode .panel.mode-quick {
+  width: 360px;
+  height: auto;
   margin: 0 auto;
 }
 
@@ -1787,12 +1789,13 @@ body.web-mode .panel.mode-quick {
 }
 
 /* ------------------------------------------------------------ quick strip */
-/* The native window is exactly the panel here: no shadow margin, so nothing
-   gets clipped into a rectangle around the rounded corners — just a hairline
-   that follows the radius. */
+/* Desktop: the native window is sized to the strip, so the panel fills it
+   (100%×100%). A fixed CSS width/height that drifts from the HWND — even by
+   a few DIP — shows up as a double border / stacked chrome on transparent
+   WebView2. Browser mode keeps an explicit 360px (see body.web-mode above). */
 .panel.mode-quick {
-  width: 360px;
-  height: auto;
+  width: 100%;
+  height: 100%;
   border-radius: 16px;
   border: 1px solid var(--hairline);
   box-shadow: none;
@@ -1813,6 +1816,7 @@ body.web-mode .panel.mode-quick {
 .quickbar {
   display: flex;
   flex-direction: column;
+  flex: 0 0 auto;
   gap: 6px;
   padding: 6px;
 }
@@ -1822,8 +1826,11 @@ body.web-mode .panel.mode-quick {
 .quick-title {
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
   gap: 6px;
   cursor: grab;
+  position: relative;
+  z-index: 1;
 }
 
 .quick-brand {
@@ -1854,8 +1861,10 @@ body.web-mode .panel.mode-quick {
 }
 
 .quick-input {
+  display: block;
   width: 100%;
   min-width: 0;
+  flex: 0 0 auto;
   border: none;
   outline: none;
   resize: none;
@@ -1867,8 +1876,11 @@ body.web-mode .panel.mode-quick {
   color: var(--text);
   box-shadow: var(--shadow-card);
   max-height: 104px;
+  overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: none;
+  position: relative;
+  z-index: 0;
 }
 
 .quick-input::-webkit-scrollbar {
