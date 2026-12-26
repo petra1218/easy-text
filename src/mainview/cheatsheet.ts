@@ -1,9 +1,13 @@
 // 快捷键速查表：按 ?（或 ⋯ → 快捷键）打开，列出所有按键
 // listing every key. Esc, ?, or a click outside the card closes it.
+//
+// On the quick strip the HWND is only ~76px tall — the overlay would crush
+// into a header pill. Desktop temporarily grows the window (fit_menu) and
+// the panel fills it (.keys-open) for the duration of the sheet.
 
 import { displayAccelerator } from "./accelerator";
 import { h, panelEl } from "./dom";
-import { isDesktop } from "./platform";
+import { isDesktop, platform } from "./platform";
 import { store } from "./store";
 
 const PANEL_KEYS: [string, string][] = [
@@ -31,7 +35,12 @@ const COMPOSER_KEYS: [string, string][] = [
   ["Esc", "缩成胶囊（草稿保留）"],
 ];
 
+/** Logical size that fits the sheet on the quick strip. */
+const CHEAT_FIT_W = 360;
+const CHEAT_FIT_H = 460;
+
 let overlay: HTMLElement | null = null;
+let cheatGrewWindow = false;
 
 export function isCheatSheetOpen(): boolean {
   return overlay !== null;
@@ -43,6 +52,11 @@ export function closeCheatSheet(): void {
   overlay = null;
   leaving.classList.remove("show");
   setTimeout(() => leaving.remove(), 180);
+  panelEl()?.classList.remove("keys-open");
+  if (cheatGrewWindow) {
+    cheatGrewWindow = false;
+    platform.restoreMenu();
+  }
 }
 
 function group(title: string, rows: [string, string][]): HTMLElement[] {
@@ -74,13 +88,7 @@ function globalKeys(): [string, string][] {
   return rows;
 }
 
-export function toggleCheatSheet(): void {
-  if (overlay) {
-    closeCheatSheet();
-    return;
-  }
-  const panel = panelEl();
-  if (!panel) return;
+function mountSheet(panel: HTMLElement): void {
   const backdrop = h("div", "keys-overlay");
   const card = h("div", "keys-card");
   card.setAttribute("role", "dialog");
@@ -103,4 +111,30 @@ export function toggleCheatSheet(): void {
   panel.appendChild(backdrop);
   overlay = backdrop;
   requestAnimationFrame(() => backdrop.classList.add("show"));
+}
+
+export function toggleCheatSheet(): void {
+  if (overlay) {
+    closeCheatSheet();
+    return;
+  }
+  const panel = panelEl();
+  if (!panel) return;
+
+  const needsGrow =
+    isDesktop && (window.innerHeight < 380 || window.innerWidth < 300);
+  if (needsGrow) {
+    cheatGrewWindow = true;
+    panel.classList.add("keys-open");
+    void platform
+      .fitMenu(Math.max(CHEAT_FIT_W, window.innerWidth), CHEAT_FIT_H)
+      .then(() => requestAnimationFrame(() => mountSheet(panel)))
+      .catch(() => {
+        cheatGrewWindow = false;
+        panel.classList.remove("keys-open");
+        mountSheet(panel);
+      });
+    return;
+  }
+  mountSheet(panel);
 }

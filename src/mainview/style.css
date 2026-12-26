@@ -700,15 +700,24 @@ body.web-mode .panel.mode-quick {
   position: fixed;
   z-index: 1000;
   min-width: 190px;
-  /* Height is not capped by the panel: desktop temporarily grows the window
-     (fit_menu) so the full menu can show. */
-  overflow: visible;
+  /* Stay inside the HWND — growing the window for menus left empty chrome
+     under the quick strip. Tall menus scroll instead. */
+  max-height: calc(100vh - 16px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
   background: var(--menu-bg);
   border-radius: 11px;
   border: 1px solid var(--hairline);
   box-shadow: var(--shadow-menu);
   padding: 4px;
   user-select: none;
+}
+
+.ctxmenu::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 .ctxmenu-item {
@@ -1789,20 +1798,30 @@ body.web-mode .panel.mode-quick {
 }
 
 /* ------------------------------------------------------------ quick strip */
-/* Desktop: the native window is sized to the strip, so the panel fills it
-   (100%×100%). A fixed CSS width/height that drifts from the HWND — even by
-   a few DIP — shows up as a double border / stacked chrome on transparent
-   WebView2. Browser mode keeps an explicit 360px (see body.web-mode above). */
+/* Desktop: width tracks the HWND; height stays content-sized so a temporary
+   taller HWND (cheat sheet) does not paint an empty gray band under the
+   strip. .keys-open fills the window while the cheat sheet is up.
+   Browser mode keeps an explicit 360px (see body.web-mode above). */
 .panel.mode-quick {
   width: 100%;
-  height: 100%;
+  height: auto;
   border-radius: 16px;
   border: 1px solid var(--hairline);
   box-shadow: none;
 }
 
+.panel.mode-quick.keys-open {
+  height: 100%;
+}
+
+/* Quick strip: only the SE corner resizes (widen the entry window). */
 .panel.mode-quick .resize-edge {
   display: none;
+}
+
+.panel.mode-quick .resize-se {
+  display: block;
+  z-index: 40;
 }
 
 /* The pill keeps its own look while the quick strip is the active view —

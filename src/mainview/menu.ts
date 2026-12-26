@@ -1,9 +1,9 @@
 // Context menu / dropdown component. One menu is open at a time.
-// On desktop, a tall menu can temporarily grow the native window so its
-// height is not clipped by the panel frame; closing restores the prior size.
+// Menus never grow the native window — they scroll inside the panel frame
+// (see .ctxmenu max-height). Growing the HWND left an empty gray band under
+// the quick strip once the panel filled the taller window.
 
 import { h } from "./dom";
-import { isDesktop, platform } from "./platform";
 
 export interface MenuItem {
   label?: string;
@@ -25,7 +25,6 @@ const EDGE_MARGIN = 8;
 let openMenu: HTMLElement | null = null;
 // when the current menu was opened (guards against transient blur)
 let menuShownAt = 0;
-let menuGrewWindow = false;
 
 export function isMenuOpen(): boolean {
   return openMenu !== null;
@@ -37,10 +36,6 @@ export function closeMenu(): void {
   openMenu = null;
   menu.classList.add("closing");
   setTimeout(() => menu.remove(), CLOSE_ANIMATION_MS);
-  if (menuGrewWindow) {
-    menuGrewWindow = false;
-    platform.restoreMenu();
-  }
 }
 
 function menuItemEl(item: MenuItem): HTMLElement {
@@ -90,31 +85,9 @@ export function showMenu(x: number, y: number, items: MenuItem[]): void {
     }
   }
   document.body.appendChild(menu);
-  // offset* sizes, not getBoundingClientRect(): the open animation starts the
-  // menu at scale(0.95), which would make a tall menu overflow the window
-  const needW = menu.offsetWidth + EDGE_MARGIN * 2;
-  const needH = menu.offsetHeight + EDGE_MARGIN * 2;
-
-  const finish = () => {
-    placeMenu(menu, x, y);
-    menu.style.visibility = "";
-    openMenu = menu;
-    menuShownAt = Date.now();
-  };
-
-  if (isDesktop && (needH > window.innerHeight - EDGE_MARGIN || needW > window.innerWidth - EDGE_MARGIN)) {
-    menu.style.visibility = "hidden";
-    menuGrewWindow = true;
-    void platform
-      .fitMenu(needW, needH)
-      .then(() => requestAnimationFrame(finish))
-      .catch(() => {
-        menuGrewWindow = false;
-        finish();
-      });
-    return;
-  }
-  finish();
+  placeMenu(menu, x, y);
+  openMenu = menu;
+  menuShownAt = Date.now();
 }
 
 /**

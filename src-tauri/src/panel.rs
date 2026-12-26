@@ -24,6 +24,9 @@ pub const LABEL: &str = "panel";
 const BOUNDS_SAVE_DELAY_MS: u64 = 250;
 const SNAP_MARGIN: f64 = 12.0; // logical px of breathing room from the screen edge
 const DEFAULT_OFFSET: f64 = 80.0; // where a fresh window opens, from the work area's corner
+/// Floor for resizing the quick-entry strip (logical px). Below the history
+/// panel's MIN_WINDOW so the SE grip can shrink toward a one-line strip.
+const QUICK_MIN: (f64, f64) = (280.0, 56.0);
 
 /// Run panel work away from the main thread (see the threading rule above).
 pub fn off_main(app: &AppHandle, f: impl FnOnce(&Panel) + Send + 'static) {
@@ -404,8 +407,8 @@ impl Panel {
     // -----------------------------------------------------------------------
 
     pub fn persist_bounds(&self) {
-        // the pill's tiny frame is temporary — never remember it
-        if self.pre_pill.lock().map(|p| p.is_some()).unwrap_or(true) {
+        // pill / quick frames are temporary — never remember them as the panel
+        if self.in_pill() || self.in_quick() {
             return;
         }
         let Some(win) = self.window() else { return };
@@ -481,8 +484,10 @@ impl Panel {
         // leaving the pill for good: its snapshot is no longer needed
         let _ = self.pre_pill.lock().unwrap_or_else(|e| e.into_inner()).take();
         let _ = self.pre_menu.lock().unwrap_or_else(|e| e.into_inner()).take();
-        let _ = win.set_resizable(false);
-        let _ = win.set_min_size(None::<Size>);
+        // resizable so the SE grip can call start_resize_dragging; floor is the
+        // strip minimum, not the history panel's 360px height
+        let _ = win.set_resizable(true);
+        let _ = win.set_min_size(Some(Size::Logical(LogicalSize::new(QUICK_MIN.0, QUICK_MIN.1))));
         let _ = win.set_size(Size::Logical(LogicalSize::new(width.round(), height.round())));
     }
 
@@ -570,11 +575,19 @@ impl Panel {
     }
 
     pub fn begin_resize(&self, direction: &str) {
-        // the pill and the quick strip have a fixed size
-        if self.in_pill() || self.in_quick() {
+        if self.in_pill() {
             return;
         }
         let Some(edge) = ResizeEdge::parse(direction) else { return };
+        // Quick strip: only SE / E / S so the top-left anchor stays put.
+        if self.in_quick()
+            && !matches!(
+                edge,
+                ResizeEdge::SouthEast | ResizeEdge::East | ResizeEdge::South
+            )
+        {
+            return;
+        }
         let Some(win) = self.window() else { return };
         let native = match edge {
             ResizeEdge::East => tauri_runtime::ResizeDirection::East,
@@ -592,7 +605,12 @@ impl Panel {
         }
         // Fallback: track the global cursor ourselves (needs a working cursor).
         let scale = win.scale_factor().unwrap_or(1.0);
-        let min = ((MIN_WINDOW.0 * scale) as u32, (MIN_WINDOW.1 * scale) as u32);
+        let (min_w, min_h) = if self.in_quick() {
+            (QUICK_MIN.0, QUICK_MIN.1)
+        } else {
+            (MIN_WINDOW.0, MIN_WINDOW.1)
+        };
+        let min = ((min_w * scale) as u32, (min_h * scale) as u32);
         let _ = self.with_motion(|m, t, _| m.begin_resize(t, min, edge));
     }
 
@@ -634,9 +652,12 @@ impl Panel {
             width: before.width,
             height: before.height,
         };
-        if self.in_pill() || self.in_quick() {
+        if self.in_pill() {
             let _ = win.set_resizable(false);
             let _ = win.set_min_size(None::<Size>);
+        } else if self.in_quick() {
+            let _ = win.set_resizable(true);
+            let _ = win.set_min_size(Some(Size::Logical(LogicalSize::new(QUICK_MIN.0, QUICK_MIN.1))));
         } else {
             let _ = win.set_min_size(Some(Size::Logical(LogicalSize::new(MIN_WINDOW.0, MIN_WINDOW.1))));
             let _ = win.set_resizable(true);

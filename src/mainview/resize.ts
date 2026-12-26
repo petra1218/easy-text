@@ -1,11 +1,13 @@
 // Resize edges and corners (frameless windows have no native resize chrome).
-// History / settings only — pill and quick strip hide these hit zones in CSS
-// and the backend rejects resize while they are active.
+// History / settings expose every edge. The pill hides them. The quick strip
+// keeps only the SE grip so the entry window can be widened.
 
 import type { ResizeDirection } from "../shared/ipc";
 import { MIN_WINDOW } from "../shared/types";
 import { appRoot, h, NO_DRAG_CLASS } from "./dom";
 import { isDesktop, platform } from "./platform";
+import { ui } from "./ui";
+import { finishQuickResize, QUICK_MIN_H, QUICK_MIN_W } from "./windowmode";
 
 const EDGES: { dir: ResizeDirection; cls: string }[] = [
   { dir: "n", cls: "resize-edge resize-n" },
@@ -45,6 +47,7 @@ function resizeWindow(edge: HTMLElement, direction: ResizeDirection): void {
   const end = () => {
     for (const type of ENDINGS) edge.removeEventListener(type, end);
     platform.windowResizeEnd();
+    if (ui.view === "quick" && !ui.pill) finishQuickResize();
   };
   for (const type of ENDINGS) edge.addEventListener(type, end);
   platform.windowResizeStart(direction);
@@ -57,6 +60,9 @@ function resizeInPage(edge: HTMLElement, start: PointerEvent, direction: ResizeD
   let width = startW;
   let height = startH;
   let raf = 0;
+  const quick = ui.view === "quick";
+  const minW = quick ? QUICK_MIN_W : MIN_WINDOW.width;
+  const minH = quick ? QUICK_MIN_H : MIN_WINDOW.height;
 
   const east = direction.includes("e");
   const west = direction.includes("w");
@@ -66,10 +72,10 @@ function resizeInPage(edge: HTMLElement, start: PointerEvent, direction: ResizeD
   const move = (e: PointerEvent) => {
     const dx = e.screenX - start.screenX;
     const dy = e.screenY - start.screenY;
-    if (east) width = Math.max(MIN_WINDOW.width, Math.round(startW + dx));
-    else if (west) width = Math.max(MIN_WINDOW.width, Math.round(startW - dx));
-    if (south) height = Math.max(MIN_WINDOW.height, Math.round(startH + dy));
-    else if (north) height = Math.max(MIN_WINDOW.height, Math.round(startH - dy));
+    if (east) width = Math.max(minW, Math.round(startW + dx));
+    else if (west) width = Math.max(minW, Math.round(startW - dx));
+    if (south) height = Math.max(minH, Math.round(startH + dy));
+    else if (north) height = Math.max(minH, Math.round(startH - dy));
     if (raf) return;
     raf = requestAnimationFrame(() => {
       raf = 0;
@@ -81,6 +87,7 @@ function resizeInPage(edge: HTMLElement, start: PointerEvent, direction: ResizeD
     edge.removeEventListener("pointermove", move);
     edge.removeEventListener("pointerup", end);
     edge.removeEventListener("pointercancel", end);
+    if (quick) finishQuickResize();
   };
   edge.addEventListener("pointermove", move);
   edge.addEventListener("pointerup", end);
