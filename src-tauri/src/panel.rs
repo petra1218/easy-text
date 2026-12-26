@@ -75,6 +75,22 @@ impl MotionTarget for WinTarget<'_> {
         let _ = self.0.set_size(Size::Physical(PhysicalSize::new(width, height)));
     }
     fn cursor(&self) -> Option<Point> {
+        // Prefer the OS global cursor: Tauri's cursor_position can fail on a
+        // transparent layered HWND, which would kill drag/resize mid-gesture.
+        #[cfg(windows)]
+        {
+            use windows_sys::Win32::Foundation::POINT;
+            use windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos;
+            unsafe {
+                let mut pt = POINT { x: 0, y: 0 };
+                if GetCursorPos(&mut pt) != 0 {
+                    return Some(Point {
+                        x: pt.x as f64,
+                        y: pt.y as f64,
+                    });
+                }
+            }
+        }
         self.0.cursor_position().ok().map(|p| Point { x: p.x, y: p.y })
     }
 }
@@ -560,32 +576,24 @@ impl Panel {
         }
         let Some(edge) = ResizeEdge::parse(direction) else { return };
         let Some(win) = self.window() else { return };
-        let scale = win.scale_factor().unwrap_or(1.0);
-        let min = ((MIN_WINDOW.0 * scale) as u32, (MIN_WINDOW.1 * scale) as u32);
-        // Frameless transparent HWNDs on Windows: native start_resize_dragging
-        // often no-ops on the layered hit-test — drive resize ourselves.
-        #[cfg(windows)]
-        {
-            self.with_motion(|m, t, _| m.begin_resize(t, min, edge));
+        let native = match edge {
+            ResizeEdge::East => tauri_runtime::ResizeDirection::East,
+            ResizeEdge::North => tauri_runtime::ResizeDirection::North,
+            ResizeEdge::NorthEast => tauri_runtime::ResizeDirection::NorthEast,
+            ResizeEdge::NorthWest => tauri_runtime::ResizeDirection::NorthWest,
+            ResizeEdge::South => tauri_runtime::ResizeDirection::South,
+            ResizeEdge::SouthEast => tauri_runtime::ResizeDirection::SouthEast,
+            ResizeEdge::SouthWest => tauri_runtime::ResizeDirection::SouthWest,
+            ResizeEdge::West => tauri_runtime::ResizeDirection::West,
+        };
+        // Prefer the platform resize loop when it works.
+        if win.as_ref().window().start_resize_dragging(native).is_ok() {
             return;
         }
-        #[cfg(not(windows))]
-        {
-            let native = match edge {
-                ResizeEdge::East => tauri_runtime::ResizeDirection::East,
-                ResizeEdge::North => tauri_runtime::ResizeDirection::North,
-                ResizeEdge::NorthEast => tauri_runtime::ResizeDirection::NorthEast,
-                ResizeEdge::NorthWest => tauri_runtime::ResizeDirection::NorthWest,
-                ResizeEdge::South => tauri_runtime::ResizeDirection::South,
-                ResizeEdge::SouthEast => tauri_runtime::ResizeDirection::SouthEast,
-                ResizeEdge::SouthWest => tauri_runtime::ResizeDirection::SouthWest,
-                ResizeEdge::West => tauri_runtime::ResizeDirection::West,
-            };
-            if win.as_ref().window().start_resize_dragging(native).is_ok() {
-                return;
-            }
-            self.with_motion(|m, t, _| m.begin_resize(t, min, edge));
-        }
+        // Fallback: track the global cursor ourselves (needs a working cursor).
+        let scale = win.scale_factor().unwrap_or(1.0);
+        let min = ((MIN_WINDOW.0 * scale) as u32, (MIN_WINDOW.1 * scale) as u32);
+        let _ = self.with_motion(|m, t, _| m.begin_resize(t, min, edge));
     }
 
     /// Grow the window just enough for a context menu (logical CSS px).

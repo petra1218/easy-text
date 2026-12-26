@@ -7,8 +7,8 @@
 import { platform } from "./platform";
 import { ui } from "./ui";
 
-/** The quick strip's panel size in logical px (it grows with the input). */
-export const QUICK_W = 300;
+/** The quick strip's panel size in logical px (+20% vs the original 300). */
+export const QUICK_W = 360;
 export const QUICK_H = 76;
 /** No shadow margin: the window is exactly the panel (see .panel.mode-quick). */
 const WINDOW_MARGIN = 0;

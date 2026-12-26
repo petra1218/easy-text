@@ -21,7 +21,8 @@ import {
 import { closeCheatSheet, isCheatSheetOpen, toggleCheatSheet } from "./cheatsheet";
 import { isComposing, isTextField } from "./dom";
 import { isConfirmOpen } from "./confirm";
-import { handleMenuKey } from "./menu";
+import { handleMenuKey, isMenuOpen } from "./menu";
+import { minimizeToPill } from "./pill";
 import { isDesktop } from "./platform";
 import { invalidate } from "./render";
 import {
@@ -70,8 +71,15 @@ function onKeyDown(e: KeyboardEvent): void {
     return;
   }
 
-  // ---- quick strip: only the two ways into the history view
+  // ---- quick strip
   if (ui.view === "quick") {
+    // Esc always tucks to the pill — even when focus is not in the input
+    // (e.g. after clicking the title bar / ⋯ / –).
+    if (e.key === "Escape") {
+      e.preventDefault();
+      minimizeToPill();
+      return;
+    }
     if (mod && key === "h") {
       e.preventDefault();
       openHistory();
@@ -216,15 +224,45 @@ function isBrowserAccelerator(e: KeyboardEvent): boolean {
 
 export function initKeyboard(): void {
   document.addEventListener("keydown", onKeyDown);
-  // Settings opens from anywhere — even inside the composer or an editor,
-  // whose own key handlers stop propagation
+  // Capture phase: works even when a field stops bubbling, or when focus is
+  // on chrome that does not receive keys the same way as the input.
   window.addEventListener(
     "keydown",
     (e) => {
-      if (!ui.pill && !isConfirmOpen() && (e.ctrlKey || e.metaKey) && e.key === ",") {
+      if (ui.pill || isConfirmOpen() || isMenuOpen() || isCheatSheetOpen()) return;
+      if (isComposing(e) || !e.key) return;
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+
+      if (mod && e.key === ",") {
         e.preventDefault();
         e.stopPropagation();
         openSettings();
+        return;
+      }
+
+      // Window front + quick: Esc → pill regardless of which control has focus
+      if (ui.view === "quick" && e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        minimizeToPill();
+        return;
+      }
+
+      // In-app shortcuts that must work from the composer (it stops some keys)
+      if (ui.view === "quick") {
+        if (mod && !e.shiftKey && key === "h") {
+          e.preventDefault();
+          e.stopPropagation();
+          openHistory();
+          return;
+        }
+        if (mod && !e.shiftKey && key === "f") {
+          e.preventDefault();
+          e.stopPropagation();
+          openHistory(true);
+          return;
+        }
       }
     },
     true
