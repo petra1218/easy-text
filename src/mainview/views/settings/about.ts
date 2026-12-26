@@ -8,15 +8,48 @@ import { isNewerVersion } from "../../version";
 import { actionRow } from "../controls";
 
 const GITHUB_URL = "https://github.com/petra1218/easy-text";
-const RELEASES_URL = `${GITHUB_URL}/releases/latest`;
-const LATEST_API = "https://api.github.com/repos/petra1218/easy-text/releases/latest";
+const GITCODE_URL = "https://gitcode.com/petra1218/easy-text";
+const GITCODE_RELEASES_URL = `${GITCODE_URL}/releases`;
+const GITHUB_LATEST_API = "https://api.github.com/repos/petra1218/easy-text/releases/latest";
+const GITCODE_LATEST_API = "https://gitcode.com/api/v5/repos/petra1218/easy-text/releases/latest";
+
+interface ReleaseAsset {
+  name?: string;
+  type?: string;
+  browser_download_url?: string;
+}
+
+interface LatestRelease {
+  tag_name?: string;
+  html_url?: string;
+  assets?: ReleaseAsset[];
+}
+
+/** Prefer the Windows setup.exe attachment when the host lists one. */
+function setupDownloadUrl(release: LatestRelease): string | null {
+  for (const asset of release.assets ?? []) {
+    const name = asset.name ?? "";
+    const url = asset.browser_download_url;
+    if (!url) continue;
+    // GitCode marks installers as type "attach"; GitHub omits that field.
+    if (asset.type && asset.type !== "attach") continue;
+    if (/^EText_.*setup\.exe$/i.test(name)) return url;
+  }
+  return null;
+}
+
+async function fetchLatest(url: string, headers?: HeadersInit): Promise<LatestRelease> {
+  const res = await fetch(url, { headers });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as LatestRelease;
+}
 
 /**
- * "Check for updates": one request to GitHub, only when clicked — EText never
- * phones home on its own.
+ * "Check for updates": GitCode first (domestic mirror), GitHub as fallback.
+ * Only when clicked — EText never phones home on its own.
  */
 function updateRow(): HTMLElement {
-  let latestUrl = RELEASES_URL;
+  let latestUrl = GITCODE_RELEASES_URL;
   let state: "idle" | "checking" | "newer" = "idle";
   const row = actionRow("更新", `当前版本 v${env.version}`, "检查", () => void check());
   const sub = row.querySelector("small")!;
@@ -30,13 +63,20 @@ function updateRow(): HTMLElement {
     state = "checking";
     btn.textContent = "检查中…";
     try {
-      const res = await fetch(LATEST_API, { headers: { Accept: "application/vnd.github+json" } });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const release = (await res.json()) as { tag_name?: string; html_url?: string };
+      let release: LatestRelease;
+      try {
+        release = await fetchLatest(GITCODE_LATEST_API);
+      } catch (primary) {
+        console.error("[oxide] GitCode update check failed, trying GitHub", primary);
+        release = await fetchLatest(GITHUB_LATEST_API, {
+          Accept: "application/vnd.github+json",
+        });
+      }
       const tag = release.tag_name ?? "";
       if (isNewerVersion(tag, env.version)) {
         state = "newer";
-        latestUrl = release.html_url || RELEASES_URL;
+        latestUrl =
+          setupDownloadUrl(release) || release.html_url || GITCODE_RELEASES_URL;
         sub.textContent = `有新版本 ${tag}（当前 v${env.version}）`;
         btn.textContent = "下载";
         btn.classList.add("primary");
@@ -45,14 +85,13 @@ function updateRow(): HTMLElement {
       sub.textContent = `v${env.version} 已是最新版本`;
     } catch (err) {
       console.error("[oxide] update check failed", err);
-      sub.textContent = "无法连接 GitHub —— 请稍后重试";
+      sub.textContent = "无法连接更新源 —— 请稍后重试";
     }
     state = "idle";
     btn.textContent = "检查";
   };
   return row;
 }
-const GITCODE_URL = "https://gitcode.com/petra1218/easy-text";
 
 export function aboutRows(): HTMLElement[] {
   const hero = h("div", "info-hero");

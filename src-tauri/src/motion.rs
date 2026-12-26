@@ -51,6 +51,48 @@ const MAX_SAMPLES: usize = 12;
 
 pub const SLIDE_MS: f64 = 320.0;
 
+/// Which edge or corner is being dragged (matches the view's IPC strings).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ResizeEdge {
+    North,
+    South,
+    East,
+    West,
+    NorthEast,
+    NorthWest,
+    SouthEast,
+    SouthWest,
+}
+
+impl ResizeEdge {
+    pub fn parse(s: &str) -> Option<Self> {
+        Some(match s {
+            "n" => Self::North,
+            "s" => Self::South,
+            "e" => Self::East,
+            "w" => Self::West,
+            "ne" => Self::NorthEast,
+            "nw" => Self::NorthWest,
+            "se" => Self::SouthEast,
+            "sw" => Self::SouthWest,
+            _ => return None,
+        })
+    }
+
+    fn grows_east(self) -> bool {
+        matches!(self, Self::East | Self::NorthEast | Self::SouthEast)
+    }
+    fn grows_west(self) -> bool {
+        matches!(self, Self::West | Self::NorthWest | Self::SouthWest)
+    }
+    fn grows_south(self) -> bool {
+        matches!(self, Self::South | Self::SouthEast | Self::SouthWest)
+    }
+    fn grows_north(self) -> bool {
+        matches!(self, Self::North | Self::NorthEast | Self::NorthWest)
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 struct Sample {
     x: f64,
@@ -63,7 +105,7 @@ enum Mode {
     Idle,
     Drag { window_start: (i32, i32), cursor_start: Point, samples: VecDeque<Sample> },
     Glide { x: f64, y: f64, vx: f64, vy: f64, last: f64 },
-    Resize { frame: Rect, cursor_start: Point, min: (u32, u32) },
+    Resize { frame: Rect, cursor_start: Point, min: (u32, u32), edge: ResizeEdge },
     Slide { from: (i32, i32), to: (i32, i32), started: f64 },
 }
 
@@ -137,12 +179,17 @@ impl Motion {
         }
     }
 
-    /// Start resizing from the bottom-right corner. `min` is in physical px.
-    pub fn begin_resize(&mut self, target: &dyn MotionTarget, min: (u32, u32)) -> Option<Outcome> {
+    /// Start resizing from an edge or corner. `min` is in physical px.
+    pub fn begin_resize(
+        &mut self,
+        target: &dyn MotionTarget,
+        min: (u32, u32),
+        edge: ResizeEdge,
+    ) -> Option<Outcome> {
         self.cancel();
         let frame = target.bounds()?;
         let cursor_start = target.cursor()?;
-        self.mode = Mode::Resize { frame, cursor_start, min };
+        self.mode = Mode::Resize { frame, cursor_start, min, edge };
         Some(Outcome::Running)
     }
 
@@ -202,12 +249,31 @@ impl Motion {
                     Outcome::Running
                 }
             }
-            Mode::Resize { frame: start, cursor_start, min } => {
+            Mode::Resize { frame: start, cursor_start, min, edge } => {
                 let Some(cursor) = target.cursor() else { return self.cancel() };
-                let width = (start.width as f64 + (cursor.x - cursor_start.x)).round().max(min.0 as f64) as u32;
-                let height = (start.height as f64 + (cursor.y - cursor_start.y)).round().max(min.1 as f64) as u32;
-                if frame.width != width || frame.height != height {
-                    target.resize_to(width, height);
+                let dx = cursor.x - cursor_start.x;
+                let dy = cursor.y - cursor_start.y;
+                let (mut x, mut y) = (start.x as f64, start.y as f64);
+                let (mut width, mut height) = (start.width as f64, start.height as f64);
+                if edge.grows_east() {
+                    width = (start.width as f64 + dx).max(min.0 as f64);
+                } else if edge.grows_west() {
+                    width = (start.width as f64 - dx).max(min.0 as f64);
+                    x = start.x as f64 + start.width as f64 - width;
+                }
+                if edge.grows_south() {
+                    height = (start.height as f64 + dy).max(min.1 as f64);
+                } else if edge.grows_north() {
+                    height = (start.height as f64 - dy).max(min.1 as f64);
+                    y = start.y as f64 + start.height as f64 - height;
+                }
+                let (nx, ny) = (x.round() as i32, y.round() as i32);
+                let (nw, nh) = (width.round() as u32, height.round() as u32);
+                if frame.x != nx || frame.y != ny {
+                    target.move_to(nx, ny);
+                }
+                if frame.width != nw || frame.height != nh {
+                    target.resize_to(nw, nh);
                 }
                 Outcome::Running
             }
@@ -362,7 +428,7 @@ mod tests {
     fn resize_respects_the_minimum() {
         let fake = Fake::new();
         let mut m = Motion::default();
-        m.begin_resize(&fake, (280, 360));
+        m.begin_resize(&fake, (280, 360), ResizeEdge::SouthEast);
         fake.cursor.set(Some(Point { x: 260.0, y: 230.0 }));
         m.tick(&fake, 0.0);
         assert_eq!((fake.frame().width, fake.frame().height), (440, 710));
@@ -371,6 +437,23 @@ mod tests {
         assert_eq!((fake.frame().width, fake.frame().height), (280, 360));
         assert_eq!((fake.frame().x, fake.frame().y), (100, 100));
         assert_eq!(m.end_resize(), Outcome::Settled);
+    }
+
+    #[test]
+    fn resize_from_the_west_moves_the_origin() {
+        let fake = Fake::new();
+        let mut m = Motion::default();
+        m.begin_resize(&fake, (280, 360), ResizeEdge::West);
+        // drag 40px left → wider by 40, x moves left by 40
+        fake.cursor.set(Some(Point { x: 160.0, y: 200.0 }));
+        m.tick(&fake, 0.0);
+        assert_eq!((fake.frame().x, fake.frame().width), (60, 420));
+        assert_eq!((fake.frame().y, fake.frame().height), (100, 680));
+        // drag far right → clamps at min width, right edge stays put
+        fake.cursor.set(Some(Point { x: 2000.0, y: 200.0 }));
+        m.tick(&fake, 8.0);
+        assert_eq!(fake.frame().width, 280);
+        assert_eq!(fake.frame().x, 100 + 380 - 280);
     }
 
     #[test]

@@ -209,8 +209,8 @@ pub async fn window_drag_end(app: AppHandle) {
 }
 
 #[tauri::command]
-pub async fn window_resize_start(app: AppHandle) {
-    ctx(&app).panel.begin_resize();
+pub async fn window_resize_start(app: AppHandle, direction: String) {
+    ctx(&app).panel.begin_resize(&direction);
 }
 
 #[tauri::command]

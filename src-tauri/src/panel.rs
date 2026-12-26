@@ -16,7 +16,7 @@ use tauri::{
 };
 
 use crate::debounce::Debouncer;
-use crate::motion::{Motion, MotionTarget, Outcome, Point, Rect, TICK_MS};
+use crate::motion::{Motion, MotionTarget, Outcome, Point, Rect, ResizeEdge, TICK_MS};
 use crate::settings::{SnapDisplay, SnapPosition, Theme, WindowFrame, DEFAULT_WINDOW, MIN_WINDOW};
 use crate::AppCtx;
 
@@ -545,19 +545,30 @@ impl Panel {
         self.with_motion(|m, t, now| Some(m.end_drag(t, now)));
     }
 
-    pub fn begin_resize(&self) {
+    pub fn begin_resize(&self, direction: &str) {
         // the pill and the quick strip have a fixed size
         if self.in_pill() || self.in_quick() {
             return;
         }
+        let Some(edge) = ResizeEdge::parse(direction) else { return };
         let Some(win) = self.window() else { return };
+        let native = match edge {
+            ResizeEdge::East => tauri_runtime::ResizeDirection::East,
+            ResizeEdge::North => tauri_runtime::ResizeDirection::North,
+            ResizeEdge::NorthEast => tauri_runtime::ResizeDirection::NorthEast,
+            ResizeEdge::NorthWest => tauri_runtime::ResizeDirection::NorthWest,
+            ResizeEdge::South => tauri_runtime::ResizeDirection::South,
+            ResizeEdge::SouthEast => tauri_runtime::ResizeDirection::SouthEast,
+            ResizeEdge::SouthWest => tauri_runtime::ResizeDirection::SouthWest,
+            ResizeEdge::West => tauri_runtime::ResizeDirection::West,
+        };
         // prefer the platform's own resize loop; fall back to cursor tracking (macOS)
-        if win.as_ref().window().start_resize_dragging(tauri_runtime::ResizeDirection::SouthEast).is_ok() {
+        if win.as_ref().window().start_resize_dragging(native).is_ok() {
             return;
         }
         let scale = win.scale_factor().unwrap_or(1.0);
         let min = ((MIN_WINDOW.0 * scale) as u32, (MIN_WINDOW.1 * scale) as u32);
-        self.with_motion(|m, t, _| m.begin_resize(t, min));
+        self.with_motion(|m, t, _| m.begin_resize(t, min, edge));
     }
 
     pub fn end_resize(&self) {

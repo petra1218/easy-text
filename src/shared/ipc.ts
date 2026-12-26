@@ -74,6 +74,9 @@ export interface CapturePayload {
 
 export type DesktopOs = "windows" | "macos" | "linux";
 
+/** Which edge or corner starts a window resize (frameless panel). */
+export type ResizeDirection = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
+
 export interface AppInfo {
   /** Where notes and settings live, shortened for display (e.g. %LOCALAPPDATA%\oxidized). */
   dataDir: string;
@@ -112,7 +115,7 @@ export interface OxideDesktopApi {
   quickExit(): void;
   windowDragStart(): void;
   windowDragEnd(): void;
-  windowResizeStart(): void;
+  windowResizeStart(direction: ResizeDirection): void;
   windowResizeEnd(): void;
   debug(text: string): void;
   onCapture(cb: (payload: CapturePayload) => void): void;

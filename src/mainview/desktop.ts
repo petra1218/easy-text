@@ -15,6 +15,7 @@ import {
   type DesktopEvent,
   type DisplayInfo,
   type OxideDesktopApi,
+  type ResizeDirection,
   type SaveSettingsResult,
 } from "../shared/ipc";
 import type { OxideSettings } from "../shared/types";
@@ -69,7 +70,8 @@ function createDesktopApi(): OxideDesktopApi {
     quickExit: () => sendInOrder(CMD.quickExit),
     windowDragStart: () => sendInOrder(CMD.windowDragStart),
     windowDragEnd: () => sendInOrder(CMD.windowDragEnd),
-    windowResizeStart: () => sendInOrder(CMD.windowResizeStart),
+    windowResizeStart: (direction: ResizeDirection) =>
+      sendInOrder(CMD.windowResizeStart, { direction }),
     windowResizeEnd: () => sendInOrder(CMD.windowResizeEnd),
     debug: (text) => send(CMD.debugLog, { text }),
     onCapture: (cb) => subscribe<CapturePayload>(EVT.capture, cb),

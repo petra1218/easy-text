@@ -1188,10 +1188,66 @@ body.web-mode .panel.mode-quick {
   animation: pill-flash 0.5s ease 3;
 }
 
-/* ----------------------------------------------------------- resize grip */
+/* ---------------------------------------------------------- resize edges */
+/* Invisible hit zones on every edge and corner. The SE corner keeps a faint
+   grip mark so the affordance stays discoverable. */
 
-.resize-grip {
+.resize-edge {
   position: absolute;
+  z-index: 20;
+  touch-action: none;
+}
+
+.resize-n {
+  top: 0;
+  left: 10px;
+  right: 10px;
+  height: 6px;
+  cursor: ns-resize;
+}
+.resize-s {
+  bottom: 0;
+  left: 10px;
+  right: 10px;
+  height: 6px;
+  cursor: ns-resize;
+}
+.resize-e {
+  top: 10px;
+  right: 0;
+  bottom: 10px;
+  width: 6px;
+  cursor: ew-resize;
+}
+.resize-w {
+  top: 10px;
+  left: 0;
+  bottom: 10px;
+  width: 6px;
+  cursor: ew-resize;
+}
+.resize-ne {
+  top: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nesw-resize;
+}
+.resize-nw {
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nwse-resize;
+}
+.resize-sw {
+  bottom: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nesw-resize;
+}
+.resize-se {
   /* inset past the panel's 18px radius — the window-corner crescent is
      fully transparent and click-through on a layered HWND */
   right: 10px;
@@ -1199,11 +1255,8 @@ body.web-mode .panel.mode-quick {
   width: 22px;
   height: 22px;
   cursor: nwse-resize;
-  z-index: 20;
   opacity: 0.5;
   transition: opacity 0.15s ease;
-  touch-action: none;
-  /* faint fill so the whole box hit-tests; two diagonal strokes on top */
   background:
     linear-gradient(
       135deg,
@@ -1217,11 +1270,11 @@ body.web-mode .panel.mode-quick {
   border-bottom-right-radius: 6px;
 }
 
-.resize-grip:hover {
+.resize-se:hover {
   opacity: 0.95;
 }
 
-.panel.pill .resize-grip {
+.panel.pill .resize-edge {
   display: none;
 }
 
@@ -1732,7 +1785,7 @@ body.web-mode .panel.mode-quick {
   box-shadow: none;
 }
 
-.panel.mode-quick .resize-grip {
+.panel.mode-quick .resize-edge {
   display: none;
 }
 

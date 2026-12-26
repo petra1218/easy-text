@@ -8,6 +8,7 @@ import type {
   DesktopEvent,
   DisplayInfo,
   OxideDesktopApi,
+  ResizeDirection,
   SaveSettingsResult,
 } from "../shared/ipc";
 import type { OxideSettings } from "../shared/types";
@@ -46,7 +47,7 @@ export interface Platform {
   quickExit(): void;
   windowDragStart(): void;
   windowDragEnd(): void;
-  windowResizeStart(): void;
+  windowResizeStart(direction: ResizeDirection): void;
   windowResizeEnd(): void;
   debug(text: string): void;
   onCapture(cb: (payload: CapturePayload) => void): void;
@@ -79,7 +80,7 @@ function desktopPlatform(oxide: OxideDesktopApi): Platform {
     quickExit: () => oxide.quickExit(),
     windowDragStart: () => oxide.windowDragStart(),
     windowDragEnd: () => oxide.windowDragEnd(),
-    windowResizeStart: () => oxide.windowResizeStart(),
+    windowResizeStart: (direction) => oxide.windowResizeStart(direction),
     windowResizeEnd: () => oxide.windowResizeEnd(),
     debug: (text) => oxide.debug(text),
     onCapture: (cb) => oxide.onCapture(cb),
@@ -197,7 +198,7 @@ function browserPlatform(): Platform {
     quickExit() {},
     windowDragStart() {},
     windowDragEnd() {},
-    windowResizeStart() {},
+    windowResizeStart(_direction) {},
     windowResizeEnd() {},
     debug(text) {
       console.log("[oxide]", text);

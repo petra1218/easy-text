@@ -16,7 +16,7 @@ const GRAB_SURFACES =
 
 function startsDrag(e: MouseEvent): boolean {
   const target = e.target as HTMLElement | null;
-  if (!target?.closest || target.closest(".resize-grip")) return false;
+  if (!target?.closest || target.closest(".resize-edge, .resize-grip")) return false;
   if (target.matches(GRAB_SURFACES)) {
     // clicks on a scrollbar land on the element itself but outside its
     // client box — those must scroll, not move the window
