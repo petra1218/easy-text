@@ -10,8 +10,11 @@ import type {
   OxideDesktopApi,
   ResizeDirection,
   SaveSettingsResult,
+  UpdateCheck,
+  UpdateProgress,
 } from "../shared/ipc";
 import type { OxideSettings } from "../shared/types";
+import { isNewerVersion } from "./version";
 import { desktopApi } from "./desktop";
 
 const LS_KEY = "oxide-state-v1";
@@ -33,6 +36,10 @@ export interface Platform {
   listDisplays(): Promise<DisplayInfo[]>;
   /** Where the data lives and what the desktop can do; null in the browser. */
   appInfo(): Promise<AppInfo | null>;
+  checkUpdate(current: string): Promise<UpdateCheck>;
+  /** Windows desktop: re-resolve setup.exe, silent-install, quit. */
+  applyUpdate(): Promise<void>;
+  onUpdateProgress(cb: (payload: UpdateProgress) => void): void;
   hide(): void;
   quit(): void;
   /** Answer to the backend's "flush" event: pending edits are saved. */
@@ -49,6 +56,8 @@ export interface Platform {
   windowDragEnd(): void;
   windowResizeStart(direction: ResizeDirection): void;
   windowResizeEnd(): void;
+  fitMenu(width: number, height: number): Promise<void>;
+  restoreMenu(): void;
   debug(text: string): void;
   onCapture(cb: (payload: CapturePayload) => void): void;
   /** Another copy of the app saved the notes (browser: another tab). */
@@ -69,6 +78,9 @@ function desktopPlatform(oxide: OxideDesktopApi): Platform {
     importNotes: () => oxide.importNotes(),
     listDisplays: () => oxide.listDisplays(),
     appInfo: () => oxide.appInfo(),
+    checkUpdate: (current) => oxide.checkUpdate(current),
+    applyUpdate: () => oxide.applyUpdate(),
+    onUpdateProgress: (cb) => oxide.onUpdateProgress(cb),
     hide: () => oxide.hideWindow(),
     quit: () => oxide.quitApp(),
     flushDone: () => oxide.flushDone(),
@@ -82,6 +94,8 @@ function desktopPlatform(oxide: OxideDesktopApi): Platform {
     windowDragEnd: () => oxide.windowDragEnd(),
     windowResizeStart: (direction) => oxide.windowResizeStart(direction),
     windowResizeEnd: () => oxide.windowResizeEnd(),
+    fitMenu: (width, height) => oxide.fitMenu(width, height),
+    restoreMenu: () => oxide.restoreMenu(),
     debug: (text) => oxide.debug(text),
     onCapture: (cb) => oxide.onCapture(cb),
     onExternalState() {}, // one window, one writer
@@ -121,6 +135,33 @@ function copyWithExecCommand(text: string): boolean {
   } finally {
     ta.remove();
   }
+}
+
+const GITCODE_RELEASES = "https://gitcode.com/petra1218/easy-text/releases";
+const GITHUB_LATEST_API = "https://api.github.com/repos/petra1218/easy-text/releases/latest";
+const GITCODE_LATEST_API = "https://api.gitcode.com/api/v5/repos/petra1218/easy-text/releases/latest";
+const GITCODE_LATEST_ALT = "https://gitcode.com/api/v5/repos/petra1218/easy-text/releases/latest";
+
+async function browserFetchLatest(): Promise<{ tag: string; releaseUrl: string }> {
+  const tryUrl = async (url: string, headers?: HeadersInit) => {
+    const res = await fetch(url, { headers });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as { tag_name?: string; html_url?: string };
+  };
+  let release;
+  try {
+    release = await tryUrl(GITCODE_LATEST_API);
+  } catch {
+    try {
+      release = await tryUrl(GITCODE_LATEST_ALT);
+    } catch {
+      release = await tryUrl(GITHUB_LATEST_API, { Accept: "application/vnd.github+json" });
+    }
+  }
+  return {
+    tag: release.tag_name ?? "",
+    releaseUrl: release.html_url || GITCODE_RELEASES,
+  };
 }
 
 function browserPlatform(): Platform {
@@ -185,6 +226,43 @@ function browserPlatform(): Platform {
     async appInfo() {
       return null;
     },
+    async checkUpdate(current) {
+      try {
+        const { tag, releaseUrl } = await browserFetchLatest();
+        if (!isNewerVersion(tag, current)) {
+          return {
+            status: "upToDate",
+            current,
+            latest: tag.replace(/^v/i, "") || null,
+            releaseUrl,
+            canInstall: false,
+            message: null,
+          };
+        }
+        return {
+          status: "available",
+          current,
+          latest: tag.replace(/^v/i, "") || tag,
+          releaseUrl,
+          canInstall: false,
+          message: null,
+        };
+      } catch (err) {
+        console.error("[oxide] update check failed", err);
+        return {
+          status: "error",
+          current,
+          latest: null,
+          releaseUrl: GITCODE_RELEASES,
+          canInstall: false,
+          message: String(err),
+        };
+      }
+    },
+    async applyUpdate() {
+      window.open(GITCODE_RELEASES, "_blank", "noopener");
+    },
+    onUpdateProgress() {},
     hide() {},
     quit() {},
     flushDone() {},
@@ -200,6 +278,8 @@ function browserPlatform(): Platform {
     windowDragEnd() {},
     windowResizeStart(_direction) {},
     windowResizeEnd() {},
+    async fitMenu() {},
+    restoreMenu() {},
     debug(text) {
       console.log("[oxide]", text);
     },

@@ -33,7 +33,11 @@ export const CMD = {
   windowDragEnd: "window_drag_end",
   windowResizeStart: "window_resize_start",
   windowResizeEnd: "window_resize_end",
+  fitMenu: "fit_menu",
+  restoreMenu: "restore_menu",
   debugLog: "debug_log",
+  checkUpdate: "check_update",
+  applyUpdate: "apply_update",
 } as const;
 
 /** Backend events (backend -> view). */
@@ -50,7 +54,25 @@ export const EVT = {
   openSettings: "oxide://open-settings",
   /** Tray → New note… */
   newNote: "oxide://new-note",
+  /** In-app update download progress. */
+  updateProgress: "oxide://update-progress",
 } as const;
+
+/** Result of Settings → About → check for updates. */
+export interface UpdateCheck {
+  status: "upToDate" | "available" | "error";
+  current: string;
+  latest: string | null;
+  /** Windows desktop can silent-install; otherwise open releaseUrl. */
+  canInstall: boolean;
+  releaseUrl: string | null;
+  message: string | null;
+}
+
+export interface UpdateProgress {
+  received: number;
+  total: number;
+}
 
 /** Which global shortcuts registered after a settings save. */
 export interface SaveSettingsResult {
@@ -101,6 +123,9 @@ export interface OxideDesktopApi {
   importNotes(): Promise<string | null>;
   listDisplays(): Promise<DisplayInfo[]>;
   appInfo(): Promise<AppInfo>;
+  checkUpdate(current: string): Promise<UpdateCheck>;
+  /** Re-resolve latest setup, silent-install, then quit (Windows). */
+  applyUpdate(): Promise<void>;
   // fire-and-forget
   hideWindow(): void;
   quitApp(): void;
@@ -117,7 +142,11 @@ export interface OxideDesktopApi {
   windowDragEnd(): void;
   windowResizeStart(direction: ResizeDirection): void;
   windowResizeEnd(): void;
+  /** Temporarily grow the window so a context menu fits (logical CSS px). */
+  fitMenu(width: number, height: number): Promise<void>;
+  restoreMenu(): void;
   debug(text: string): void;
   onCapture(cb: (payload: CapturePayload) => void): void;
+  onUpdateProgress(cb: (payload: UpdateProgress) => void): void;
   on(event: DesktopEvent, cb: () => void): void;
 }

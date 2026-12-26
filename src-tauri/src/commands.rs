@@ -219,7 +219,53 @@ pub async fn window_resize_end(app: AppHandle) {
 }
 
 #[tauri::command]
+pub async fn fit_menu(app: AppHandle, window: WebviewWindow, width: f64, height: f64) {
+    if !from_panel(&window) {
+        return;
+    }
+    if is_dimension(width) && is_dimension(height) {
+        ctx(&app).panel.fit_menu(width, height);
+    }
+}
+
+#[tauri::command]
+pub async fn restore_menu(app: AppHandle, window: WebviewWindow) {
+    if !from_panel(&window) {
+        return;
+    }
+    ctx(&app).panel.restore_menu();
+}
+
+#[tauri::command]
 pub async fn debug_log(text: String) {
     let text: String = text.chars().take(2000).collect();
     eprintln!("[oxide:view] {text}");
+}
+
+#[tauri::command]
+pub async fn check_update(current: String) -> crate::update::UpdateCheck {
+    let current = current.chars().take(32).collect::<String>();
+    match tauri::async_runtime::spawn_blocking(move || crate::update::check_for_update(&current)).await {
+        Ok(result) => result,
+        Err(e) => crate::update::UpdateCheck {
+            status: "error",
+            current: String::new(),
+            latest: None,
+            can_install: false,
+            release_url: None,
+            message: Some(e.to_string()),
+        },
+    }
+}
+
+/// Re-resolve the latest Windows setup.exe, silent-install, then quit.
+#[tauri::command]
+pub async fn apply_update(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
+    if !from_panel(&window) {
+        return Err("unauthorized".into());
+    }
+    let app2 = app.clone();
+    tauri::async_runtime::spawn_blocking(move || crate::update::download_and_install(&app2))
+        .await
+        .map_err(|e| e.to_string())?
 }

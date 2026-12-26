@@ -56,6 +56,8 @@ pub struct Panel {
     pre_pill: Mutex<Option<Rect>>,
     /// native frame captured right before shrinking to the quick-entry strip
     pre_quick: Mutex<Option<Rect>>,
+    /// native frame before temporarily growing the window to fit a context menu
+    pre_menu: Mutex<Option<Rect>>,
     /// bumped on every move/resize; a delayed save only runs if it is still current
     bounds_saver: Debouncer,
 }
@@ -163,6 +165,7 @@ impl Panel {
             motion: Arc::new(Mutex::new(MotionState { motion: Motion::default(), ticking: false })),
             pre_pill: Mutex::new(None),
             pre_quick: Mutex::new(None),
+            pre_menu: Mutex::new(None),
             bounds_saver: Debouncer::new(Duration::from_millis(BOUNDS_SAVE_DELAY_MS)),
         }
     }
@@ -206,6 +209,7 @@ impl Panel {
             .resizable(true)
             .maximizable(false)
             .minimizable(false)
+            .skip_taskbar(true)
             .always_on_top(settings.always_on_top)
             .accept_first_mouse(true)
             .visible(false)
@@ -233,6 +237,7 @@ impl Panel {
                 }
             });
         let win = builder.build()?;
+        harden_skip_taskbar(&win);
         self.place_initially(&win, width, height);
 
         let app = self.app.clone();
@@ -343,6 +348,8 @@ impl Panel {
         let _ = win.set_focus();
         // some platforms drop the topmost flag across hide/show — re-assert it
         let _ = win.set_always_on_top(self.ctx().settings.current().always_on_top);
+        // skip_taskbar can also fall off across hide/show on Windows
+        harden_skip_taskbar(&win);
         let _ = win.emit("oxide://shown", ());
     }
 
@@ -457,6 +464,7 @@ impl Panel {
         }
         // leaving the pill for good: its snapshot is no longer needed
         let _ = self.pre_pill.lock().unwrap_or_else(|e| e.into_inner()).take();
+        let _ = self.pre_menu.lock().unwrap_or_else(|e| e.into_inner()).take();
         let _ = win.set_resizable(false);
         let _ = win.set_min_size(None::<Size>);
         let _ = win.set_size(Size::Logical(LogicalSize::new(width.round(), height.round())));
@@ -552,23 +560,80 @@ impl Panel {
         }
         let Some(edge) = ResizeEdge::parse(direction) else { return };
         let Some(win) = self.window() else { return };
-        let native = match edge {
-            ResizeEdge::East => tauri_runtime::ResizeDirection::East,
-            ResizeEdge::North => tauri_runtime::ResizeDirection::North,
-            ResizeEdge::NorthEast => tauri_runtime::ResizeDirection::NorthEast,
-            ResizeEdge::NorthWest => tauri_runtime::ResizeDirection::NorthWest,
-            ResizeEdge::South => tauri_runtime::ResizeDirection::South,
-            ResizeEdge::SouthEast => tauri_runtime::ResizeDirection::SouthEast,
-            ResizeEdge::SouthWest => tauri_runtime::ResizeDirection::SouthWest,
-            ResizeEdge::West => tauri_runtime::ResizeDirection::West,
-        };
-        // prefer the platform's own resize loop; fall back to cursor tracking (macOS)
-        if win.as_ref().window().start_resize_dragging(native).is_ok() {
-            return;
-        }
         let scale = win.scale_factor().unwrap_or(1.0);
         let min = ((MIN_WINDOW.0 * scale) as u32, (MIN_WINDOW.1 * scale) as u32);
-        self.with_motion(|m, t, _| m.begin_resize(t, min, edge));
+        // Frameless transparent HWNDs on Windows: native start_resize_dragging
+        // often no-ops on the layered hit-test — drive resize ourselves.
+        #[cfg(windows)]
+        {
+            self.with_motion(|m, t, _| m.begin_resize(t, min, edge));
+            return;
+        }
+        #[cfg(not(windows))]
+        {
+            let native = match edge {
+                ResizeEdge::East => tauri_runtime::ResizeDirection::East,
+                ResizeEdge::North => tauri_runtime::ResizeDirection::North,
+                ResizeEdge::NorthEast => tauri_runtime::ResizeDirection::NorthEast,
+                ResizeEdge::NorthWest => tauri_runtime::ResizeDirection::NorthWest,
+                ResizeEdge::South => tauri_runtime::ResizeDirection::South,
+                ResizeEdge::SouthEast => tauri_runtime::ResizeDirection::SouthEast,
+                ResizeEdge::SouthWest => tauri_runtime::ResizeDirection::SouthWest,
+                ResizeEdge::West => tauri_runtime::ResizeDirection::West,
+            };
+            if win.as_ref().window().start_resize_dragging(native).is_ok() {
+                return;
+            }
+            self.with_motion(|m, t, _| m.begin_resize(t, min, edge));
+        }
+    }
+
+    /// Grow the window just enough for a context menu (logical CSS px).
+    /// Restored by `restore_menu` when the menu closes.
+    pub fn fit_menu(&self, width: f64, height: f64) {
+        if !(width.is_finite() && height.is_finite()) || width <= 0.0 || height <= 0.0 {
+            return;
+        }
+        let Some(win) = self.window() else { return };
+        let Some(frame) = frame_of(&win) else { return };
+        let scale = win.scale_factor().unwrap_or(1.0);
+        let need_w = (width * scale).ceil().max(1.0) as u32;
+        let need_h = (height * scale).ceil().max(1.0) as u32;
+        if frame.width >= need_w && frame.height >= need_h {
+            return;
+        }
+        {
+            let mut pre = self.pre_menu.lock().unwrap_or_else(|e| e.into_inner());
+            if pre.is_none() {
+                *pre = Some(frame);
+            }
+        }
+        let new_w = frame.width.max(need_w);
+        let new_h = frame.height.max(need_h);
+        // allow shrinking back later even while quick/pill cleared the floor
+        let _ = win.set_min_size(None::<Size>);
+        let _ = win.set_size(Size::Physical(PhysicalSize::new(new_w, new_h)));
+    }
+
+    pub fn restore_menu(&self) {
+        let before = self.pre_menu.lock().unwrap_or_else(|e| e.into_inner()).take();
+        let (Some(before), Some(win)) = (before, self.window()) else { return };
+        self.cancel_motion();
+        let now = frame_of(&win).unwrap_or(before);
+        let frame = Rect {
+            x: now.x,
+            y: now.y,
+            width: before.width,
+            height: before.height,
+        };
+        if self.in_pill() || self.in_quick() {
+            let _ = win.set_resizable(false);
+            let _ = win.set_min_size(None::<Size>);
+        } else {
+            let _ = win.set_min_size(Some(Size::Logical(LogicalSize::new(MIN_WINDOW.0, MIN_WINDOW.1))));
+            let _ = win.set_resizable(true);
+        }
+        let _ = win.set_size(Size::Physical(PhysicalSize::new(frame.width, frame.height)));
     }
 
     pub fn end_resize(&self) {
@@ -642,6 +707,25 @@ fn native_theme(theme: Theme) -> Option<tauri::Theme> {
         Theme::System => None,
         Theme::Light => Some(tauri::Theme::Light),
         Theme::Dark => Some(tauri::Theme::Dark),
+    }
+}
+
+/// Keep the panel off the taskbar. Tauri's skip_taskbar alone is flaky on
+/// Windows across hide/show, so also flip WS_EX_TOOLWINDOW there.
+fn harden_skip_taskbar(win: &WebviewWindow) {
+    let _ = win.set_skip_taskbar(true);
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+        };
+        if let Ok(hwnd) = win.hwnd() {
+            unsafe {
+                let style = GetWindowLongPtrW(hwnd.0, GWL_EXSTYLE);
+                let style = (style | WS_EX_TOOLWINDOW as isize) & !(WS_EX_APPWINDOW as isize);
+                SetWindowLongPtrW(hwnd.0, GWL_EXSTYLE, style);
+            }
+        }
     }
 }
 

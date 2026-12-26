@@ -14,6 +14,7 @@ mod panel;
 mod settings;
 mod shortcuts;
 mod storage;
+mod update;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Condvar, Mutex};
@@ -277,7 +278,11 @@ pub fn run() {
             commands::window_drag_end,
             commands::window_resize_start,
             commands::window_resize_end,
+            commands::fit_menu,
+            commands::restore_menu,
             commands::debug_log,
+            commands::check_update,
+            commands::apply_update,
         ])
         .build(tauri::generate_context!())
         .expect("error while building EText");

@@ -702,9 +702,9 @@ body.web-mode .panel.mode-quick {
   position: fixed;
   z-index: 1000;
   min-width: 190px;
-  max-height: calc(100vh - 16px);
-  overflow-y: auto;
-  scrollbar-width: thin;
+  /* Height is not capped by the panel: desktop temporarily grows the window
+     (fit_menu) so the full menu can show. */
+  overflow: visible;
   background: var(--menu-bg);
   border-radius: 11px;
   border: 1px solid var(--hairline);
@@ -1248,30 +1248,29 @@ body.web-mode .panel.mode-quick {
   cursor: nesw-resize;
 }
 .resize-se {
-  /* inset past the panel's 18px radius — the window-corner crescent is
-     fully transparent and click-through on a layered HWND */
-  right: 10px;
-  bottom: 10px;
-  width: 22px;
-  height: 22px;
+  /* Keep a near-opaque hit plate: fully transparent layered HWND pixels
+     are click-through on Windows and would swallow the grip. */
+  right: 2px;
+  bottom: 2px;
+  width: 28px;
+  height: 28px;
   cursor: nwse-resize;
-  opacity: 0.5;
+  opacity: 0.55;
   transition: opacity 0.15s ease;
-  background:
-    linear-gradient(
-      135deg,
-      transparent 0 52%,
-      var(--text-faint) 52% 58%,
-      transparent 58% 68%,
-      var(--text-faint) 68% 74%,
-      transparent 74%
-    ),
-    rgba(128, 128, 128, 0.08);
-  border-bottom-right-radius: 6px;
+  background-color: rgba(128, 128, 128, 0.12);
+  background-image: linear-gradient(
+    135deg,
+    transparent 0 48%,
+    var(--text-faint) 48% 54%,
+    transparent 54% 64%,
+    var(--text-faint) 64% 70%,
+    transparent 70%
+  );
+  border-bottom-right-radius: 8px;
 }
 
 .resize-se:hover {
-  opacity: 0.95;
+  opacity: 1;
 }
 
 .panel.pill .resize-edge {
@@ -1402,6 +1401,11 @@ body.web-mode .panel.mode-quick {
   color: var(--text);
   flex-shrink: 0;
   transition: background-color 0.15s ease, transform 0.14s var(--ease);
+}
+
+.mini-btn:disabled {
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 .mini-btn:hover {
