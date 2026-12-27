@@ -1,9 +1,8 @@
 // Native window size per view (desktop).
 //
-// The quick strip is a content-sized window (width may be user-resized from
-// the SE grip); history and settings get the full panel back. While the pill
-// is up it owns the window — expanding hands it back to whichever view is
-// showing.
+// The quick strip is a content-sized window (SE grip resizes width and
+// height); history and settings get the full panel back. While the pill is
+// up it owns the window — expanding hands it back to whichever view is showing.
 
 import { platform } from "./platform";
 import { ui } from "./ui";
@@ -38,6 +37,7 @@ export function applyWindowMode(): void {
     return;
   }
   mode = "full";
+  document.querySelector(".panel")?.classList.remove("quick-tall");
   platform.quickExit();
 }
 
@@ -45,36 +45,49 @@ export function applyWindowMode(): void {
 export function syncQuickHeight(panelHeight: number): void {
   if (mode !== "quick") return;
   const next = Math.round(panelHeight);
-  if (next <= 0 || next === quickHeight) return;
+  // Never shrink here — a user vertical drag must stick until they shrink it.
+  if (next <= 0 || next <= quickHeight) return;
   quickHeight = next;
   platform.quickEnter(quickWidth + WINDOW_MARGIN, quickHeight + WINDOW_MARGIN);
+  syncQuickTallClass();
 }
 
 /**
- * After the SE grip finishes: keep the new width, snap height back to the
- * strip so a diagonal drag does not leave an empty gray band.
+ * After the SE grip finishes: keep both width and height (horizontal +
+ * vertical). Mark the panel tall when the HWND is larger than the strip so
+ * the gray panel fills the new size instead of leaving a hollow band.
  */
 export function finishQuickResize(): void {
   if (mode !== "quick") return;
   quickWidth = Math.max(QUICK_MIN_W, Math.round(window.innerWidth));
-  const bar = document.querySelector<HTMLElement>(".quickbar");
-  const contentH = bar ? Math.ceil(bar.getBoundingClientRect().height) : quickHeight;
-  quickHeight = Math.max(QUICK_MIN_H, contentH);
+  quickHeight = Math.max(QUICK_MIN_H, Math.round(window.innerHeight));
+  syncQuickTallClass();
   platform.quickEnter(quickWidth + WINDOW_MARGIN, quickHeight + WINDOW_MARGIN);
+}
+
+function syncQuickTallClass(): void {
+  const panel = document.querySelector(".panel");
+  const bar = document.querySelector<HTMLElement>(".quickbar");
+  if (!panel || !bar) return;
+  const contentH = Math.ceil(bar.getBoundingClientRect().height);
+  panel.classList.toggle("quick-tall", quickHeight > contentH + 8);
 }
 
 /** The pill is taking over the window. */
 export function enterPillWindow(): void {
   mode = "pill";
+  document.querySelector(".panel")?.classList.remove("quick-tall");
 }
 
 /** The pill is expanding again: hand the window back to the current view. */
 export function leavePillWindow(): void {
   if (ui.view === "quick") {
     enterQuick();
+    syncQuickTallClass();
     return;
   }
   mode = "full";
+  document.querySelector(".panel")?.classList.remove("quick-tall");
   platform.pillRestore();
   platform.quickExit();
 }

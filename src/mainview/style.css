@@ -700,12 +700,10 @@ body.web-mode .panel.mode-quick {
   position: fixed;
   z-index: 1000;
   min-width: 190px;
-  /* Stay inside the HWND — growing the window for menus left empty chrome
-     under the quick strip. Tall menus scroll instead. */
-  max-height: calc(100vh - 16px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: none;
+  /* Prefer showing the full menu. On the quick strip, menu.ts temporarily
+     grows the transparent HWND (fit_menu) so the panel itself stays short. */
+  max-height: none;
+  overflow: visible;
   background: var(--menu-bg);
   border-radius: 11px;
   border: 1px solid var(--hairline);
@@ -1262,29 +1260,29 @@ body.web-mode .panel.mode-quick {
   cursor: nesw-resize;
 }
 .resize-se {
-  /* Keep a near-opaque hit plate: fully transparent layered HWND pixels
-     are click-through on Windows and would swallow the grip. */
-  right: 2px;
-  bottom: 2px;
-  width: 28px;
-  height: 28px;
+  /* Small hit plate: fully transparent layered HWND pixels are click-through
+     on Windows, so keep a faint fill that still looks like a corner grip. */
+  right: 3px;
+  bottom: 3px;
+  width: 14px;
+  height: 14px;
   cursor: nwse-resize;
-  opacity: 0.55;
+  opacity: 0.45;
   transition: opacity 0.15s ease;
-  background-color: rgba(128, 128, 128, 0.12);
+  background-color: rgba(128, 128, 128, 0.1);
   background-image: linear-gradient(
     135deg,
-    transparent 0 48%,
-    var(--text-faint) 48% 54%,
-    transparent 54% 64%,
-    var(--text-faint) 64% 70%,
+    transparent 0 42%,
+    var(--text-faint) 42% 50%,
+    transparent 50% 62%,
+    var(--text-faint) 62% 70%,
     transparent 70%
   );
-  border-bottom-right-radius: 8px;
+  border-bottom-right-radius: 5px;
 }
 
 .resize-se:hover {
-  opacity: 1;
+  opacity: 0.9;
 }
 
 .panel.pill .resize-edge {
@@ -1814,7 +1812,7 @@ body.web-mode .panel.mode-quick {
   height: 100%;
 }
 
-/* Quick strip: only the SE corner resizes (widen the entry window). */
+/* Quick strip: SE corner resizes width and height. */
 .panel.mode-quick .resize-edge {
   display: none;
 }
@@ -1822,6 +1820,21 @@ body.web-mode .panel.mode-quick {
 .panel.mode-quick .resize-se {
   display: block;
   z-index: 40;
+}
+
+/* User dragged the strip taller: fill the HWND so the panel stretches with it. */
+.panel.mode-quick.quick-tall {
+  height: 100%;
+}
+
+.panel.mode-quick.quick-tall .quickbar {
+  flex: 1;
+  min-height: 0;
+}
+
+.panel.mode-quick.quick-tall .quick-input {
+  flex: 1;
+  max-height: none;
 }
 
 /* The pill keeps its own look while the quick strip is the active view —

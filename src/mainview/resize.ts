@@ -1,6 +1,6 @@
 // Resize edges and corners (frameless windows have no native resize chrome).
 // History / settings expose every edge. The pill hides them. The quick strip
-// keeps only the SE grip so the entry window can be widened.
+// keeps only the SE grip (width + height).
 
 import type { ResizeDirection } from "../shared/ipc";
 import { MIN_WINDOW } from "../shared/types";

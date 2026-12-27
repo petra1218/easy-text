@@ -1,9 +1,12 @@
 // Context menu / dropdown component. One menu is open at a time.
-// Menus never grow the native window — they scroll inside the panel frame
-// (see .ctxmenu max-height). Growing the HWND left an empty gray band under
-// the quick strip once the panel filled the taller window.
+//
+// On the quick strip the HWND is only ~76px tall — a full menu would be
+// clipped. Desktop temporarily grows the transparent window (fit_menu) so the
+// menu can paint below the strip; the panel itself stays content-sized and is
+// restored when the menu closes (restore_menu).
 
 import { h } from "./dom";
+import { isDesktop, platform } from "./platform";
 
 export interface MenuItem {
   label?: string;
@@ -25,6 +28,8 @@ const EDGE_MARGIN = 8;
 let openMenu: HTMLElement | null = null;
 // when the current menu was opened (guards against transient blur)
 let menuShownAt = 0;
+/** Desktop grew the HWND for this menu — restore on close. */
+let menuGrewWindow = false;
 
 export function isMenuOpen(): boolean {
   return openMenu !== null;
@@ -36,6 +41,10 @@ export function closeMenu(): void {
   openMenu = null;
   menu.classList.add("closing");
   setTimeout(() => menu.remove(), CLOSE_ANIMATION_MS);
+  if (menuGrewWindow) {
+    menuGrewWindow = false;
+    platform.restoreMenu();
+  }
 }
 
 function menuItemEl(item: MenuItem): HTMLElement {
@@ -71,8 +80,7 @@ function placeMenu(menu: HTMLElement, x: number, y: number): void {
   menu.style.top = Math.max(EDGE_MARGIN, Math.min(y, maxTop)) + "px";
 }
 
-export function showMenu(x: number, y: number, items: MenuItem[]): void {
-  closeMenu();
+function mountMenu(items: MenuItem[]): HTMLElement {
   const menu = h("div", "ctxmenu");
   for (const item of items) {
     if (item.sep) {
@@ -84,10 +92,41 @@ export function showMenu(x: number, y: number, items: MenuItem[]): void {
       menu.appendChild(menuItemEl(item));
     }
   }
+  return menu;
+}
+
+export function showMenu(x: number, y: number, items: MenuItem[]): void {
+  closeMenu();
+  const menu = mountMenu(items);
+  // Measure off-screen first so we know how tall the HWND must be.
+  menu.style.visibility = "hidden";
+  menu.style.left = "0";
+  menu.style.top = "0";
   document.body.appendChild(menu);
-  placeMenu(menu, x, y);
-  openMenu = menu;
-  menuShownAt = Date.now();
+  const needW = Math.ceil(Math.max(window.innerWidth, x + menu.offsetWidth + EDGE_MARGIN));
+  const needH = Math.ceil(Math.max(window.innerHeight, y + menu.offsetHeight + EDGE_MARGIN));
+  const needsGrow = isDesktop && (needH > window.innerHeight + 1 || needW > window.innerWidth + 1);
+
+  const finish = () => {
+    menu.style.visibility = "";
+    placeMenu(menu, x, y);
+    openMenu = menu;
+    menuShownAt = Date.now();
+  };
+
+  if (!needsGrow) {
+    finish();
+    return;
+  }
+
+  menuGrewWindow = true;
+  void platform
+    .fitMenu(needW, needH)
+    .then(() => requestAnimationFrame(finish))
+    .catch(() => {
+      menuGrewWindow = false;
+      finish();
+    });
 }
 
 /**
